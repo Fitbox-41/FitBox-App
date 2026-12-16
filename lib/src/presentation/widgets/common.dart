@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/theme/app_theme.dart';
 import 'glass.dart';
 import 'motion.dart';
+import 'fb/fb.dart';
 
 /// A compact stat tile (icon + value + label) used across the dashboard —
 /// colored icon, rounded data numeral, uppercase caps label.
@@ -126,4 +127,30 @@ class SectionHeader extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Still placeholder cards while a list loads.
+class SkeletonCards extends StatelessWidget {
+  const SkeletonCards({super.key, this.count = 4, this.height = 76});
+
+  final int count;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+        label: 'Loading',
+        child: Column(
+          children: <Widget>[
+            for (int i = 0; i < count; i++)
+              Padding(
+                padding: const EdgeInsets.only(bottom: FbSpace.m),
+                child: SizedBox(
+                  height: height,
+                  width: double.infinity,
+                  child: const FbCard(child: SizedBox.shrink()),
+                ),
+              ),
+          ],
+        ),
+      );
 }

@@ -4,7 +4,6 @@ import 'package:go_router/go_router.dart';
 
 import '../../data/models/run_activity.dart';
 import '../../data/models/run_result.dart';
-import '../../presentation/widgets/glass.dart';
 import '../../presentation/activity/activity_screen.dart';
 import '../../presentation/auth/auth_controller.dart';
 import '../../presentation/auth/auth_landing_screen.dart';
@@ -28,12 +27,11 @@ import '../../presentation/shell/app_shell.dart';
 import '../../presentation/splash/splash_screen.dart';
 import '../../presentation/territory/territory_screen.dart';
 import '../../presentation/wallet/wallet_screen.dart';
+import '../theme/app_theme.dart';
 
 /// Wraps a pushed screen in the native iOS page transition (right-to-left slide
-/// + interactive swipe-back gesture). The child gets an opaque AppBackground so
-/// the slide reads as a solid screen (no see-through jank during the push).
-Page<void> _ios(Widget child) =>
-    CupertinoPage<void>(child: AppBackground(child: child));
+/// + interactive swipe-back gesture).
+Page<void> _ios(Widget child) => CupertinoPage<void>(child: child);
 
 /// A smooth cross-fade — used for the auth screens so moving between the
 /// landing and Sign In / Create Account blends instead of a hard slide.
@@ -95,18 +93,22 @@ final routerProvider = Provider<GoRouter>((ref) {
     },
     routes: <RouteBase>[
       GoRoute(path: '/splash', builder: (_, _) => const SplashScreen()),
-      GoRoute(path: '/onboarding', builder: (_, _) => const OnboardingScreen()),
-      GoRoute(path: '/login', builder: (_, _) => const AuthLandingScreen()),
+      GoRoute(
+          path: '/onboarding',
+          builder: (_, _) =>
+              const FbLightScope(child: OnboardingScreen())),
+      GoRoute(path: '/login', builder: (_, _) =>
+              const FbLightScope(child: AuthLandingScreen())),
       // Auth screens cross-fade with the landing (smooth blend, no hard slide).
       GoRoute(
           path: '/signin',
-          pageBuilder: (_, _) => _fade(const LoginScreen())),
+          pageBuilder: (_, _) => _fade(const FbLightScope(child: LoginScreen()))),
       GoRoute(
           path: '/signup',
-          pageBuilder: (_, _) => _fade(const SignupScreen())),
+          pageBuilder: (_, _) => _fade(const FbLightScope(child: SignupScreen()))),
       GoRoute(
           path: '/reset',
-          pageBuilder: (_, _) => _fade(const ResetPasswordScreen())),
+          pageBuilder: (_, _) => _fade(const FbLightScope(child: ResetPasswordScreen()))),
       GoRoute(
           path: '/change-password',
           pageBuilder: (_, _) => _ios(const ChangePasswordScreen())),
@@ -119,13 +121,16 @@ final routerProvider = Provider<GoRouter>((ref) {
         pageBuilder: (_, GoRouterState s) {
           final Object? e = s.extra;
           if (e is RunResult) {
-            return _ios(RunSummaryScreen(
-              run: e.run,
-              claimedAreaSqm: e.claimedAreaSqm,
-              sync: e.sync,
+            return _ios(FbLightScope(
+              child: RunSummaryScreen(
+                run: e.run,
+                claimedAreaSqm: e.claimedAreaSqm,
+                sync: e.sync,
+              ),
             ));
           }
-          return _ios(RunSummaryScreen(run: e as RunActivity?));
+          return _ios(FbLightScope(
+              child: RunSummaryScreen(run: e as RunActivity?)));
         },
       ),
       GoRoute(

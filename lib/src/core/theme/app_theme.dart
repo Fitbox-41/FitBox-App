@@ -1,11 +1,161 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:flutter/services.dart';
 
+import 'tokens.dart';
+
+export 'tokens.dart';
+
+// Kept until every screen has moved to the new design.
 import 'app_typography.dart';
-
-// Re-export the typography system so the many files that already
-// `import 'app_theme.dart'` keep seeing `platformFont`, `AppTypography`, etc.
 export 'app_typography.dart';
+
+/// The one theme file: Material defaults built from the tokens.
+class AppTheme {
+  const AppTheme._();
+
+  static ThemeData light() => _build(FbPalette.light);
+  static ThemeData dark() => _build(FbPalette.dark);
+
+  /// Status and navigation bar icons that stay legible on [p].
+  static SystemUiOverlayStyle overlayStyle(FbPalette p) =>
+      (p.isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark)
+          .copyWith(
+        statusBarColor: Colors.transparent,
+        systemNavigationBarColor: p.bg,
+        systemNavigationBarIconBrightness:
+            p.isDark ? Brightness.light : Brightness.dark,
+      );
+
+  static ThemeData _build(FbPalette p) {
+    // Lime can't be read as text on the light surfaces, so the Material accent
+    // (text buttons, cursors, spinners) is ink there.
+    final Color accent = p.isDark ? FbColors.lime : FbColors.ink;
+    final Color onAccent = p.isDark ? FbColors.ink : FbColors.bone;
+    final ColorScheme scheme = ColorScheme(
+      brightness: p.brightness,
+      primary: accent,
+      onPrimary: onAccent,
+      secondary: FbColors.lilac,
+      onSecondary: FbColors.ink,
+      error: p.danger,
+      onError: p.isDark ? FbColors.ink : Colors.white,
+      surface: p.bg,
+      onSurface: p.text,
+      onSurfaceVariant: p.muted,
+      surfaceContainerLowest: p.card,
+      surfaceContainerLow: p.card,
+      surfaceContainer: p.card,
+      surfaceContainerHigh: p.card,
+      surfaceContainerHighest: p.raised,
+      outline: p.line,
+      outlineVariant: p.line,
+    );
+
+    OutlineInputBorder field(Color color, [double width = 1]) =>
+        OutlineInputBorder(
+          borderRadius: BorderRadius.circular(FbRadius.field),
+          borderSide: BorderSide(color: color, width: width),
+        );
+
+    final RoundedRectangleBorder dialogShape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(FbRadius.card),
+      side: BorderSide(color: p.line),
+    );
+
+    return ThemeData(
+      useMaterial3: true,
+      brightness: p.brightness,
+      colorScheme: scheme,
+      fontFamily: FbText.sans,
+      extensions: <ThemeExtension<dynamic>>[p],
+      scaffoldBackgroundColor: p.bg,
+      canvasColor: p.bg,
+      dividerColor: p.line,
+      dividerTheme: DividerThemeData(color: p.line, thickness: 1, space: 1),
+      appBarTheme: AppBarTheme(
+        backgroundColor: Colors.transparent,
+        foregroundColor: p.text,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        centerTitle: false,
+        systemOverlayStyle: overlayStyle(p),
+        titleTextStyle:
+            FbText.body(size: 20, weight: FontWeight.w600, color: p.text),
+      ),
+      dialogTheme: DialogThemeData(backgroundColor: p.card, shape: dialogShape),
+      bottomSheetTheme: BottomSheetThemeData(
+        backgroundColor: p.sheet,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(
+              top: Radius.circular(FbRadius.sheet)),
+        ),
+      ),
+      snackBarTheme: SnackBarThemeData(
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: p.text,
+        contentTextStyle: FbText.body(color: p.bg),
+        shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(FbRadius.field)),
+      ),
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: p.card,
+        hintStyle: FbText.body(color: p.muted),
+        enabledBorder: field(p.line),
+        border: field(p.line),
+        focusedBorder: field(p.text, 2),
+        errorBorder: field(p.danger),
+        focusedErrorBorder: field(p.danger, 2),
+        contentPadding:
+            const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+      ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          backgroundColor: FbColors.lime,
+          foregroundColor: FbColors.ink,
+          minimumSize: const Size(FbSize.tap, FbSize.button),
+          shape: const StadiumBorder(),
+          textStyle: FbText.body(size: 17, weight: FontWeight.w600),
+        ),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(
+          foregroundColor: p.text,
+          minimumSize: const Size(FbSize.tap, FbSize.button),
+          side: BorderSide(color: p.line),
+          shape: const StadiumBorder(),
+          textStyle: FbText.body(size: 17, weight: FontWeight.w600),
+        ),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          foregroundColor: p.text,
+          minimumSize: const Size(FbSize.tap, FbSize.tap),
+          textStyle: FbText.body(weight: FontWeight.w500),
+        ),
+      ),
+    );
+  }
+}
+
+/// Keeps a subtree on the light palette whatever the app's theme mode is.
+/// Onboarding, auth and the run summary are always light.
+class FbLightScope extends StatelessWidget {
+  const FbLightScope({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Theme(
+        data: AppTheme.light(),
+        child: Builder(
+          builder: (BuildContext context) => DefaultTextStyle.merge(
+            style: TextStyle(color: context.fb.text),
+            child: child,
+          ),
+        ),
+      );
+}
 
 /// FitBox brand + glass palette ("Aerostride Kinetic"), working in light and dark.
 class FitBoxColors {
@@ -87,106 +237,4 @@ class AppText {
         letterSpacing: 1.8,
         color: color ?? Theme.of(context).colorScheme.onSurfaceVariant,
       );
-}
-
-class AppTheme {
-  const AppTheme._();
-
-  static ThemeData light() => _build(Brightness.light);
-  static ThemeData dark() => _build(Brightness.dark);
-
-  static ThemeData _build(Brightness brightness) {
-    final ColorScheme scheme = ColorScheme.fromSeed(
-      seedColor: FitBoxColors.red,
-      primary: FitBoxColors.red,
-      brightness: brightness,
-    );
-    final Color onSurface = scheme.onSurface;
-
-    // Body/label slots keep the platform body font (Inter on Android, SF Pro on
-    // iOS); display/headline/title slots become Oswald (athletic).
-    final TextTheme base = (brightness == Brightness.dark
-            ? ThemeData.dark()
-            : ThemeData.light())
-        .textTheme;
-    final TextTheme body = isApplePlatform
-        ? base.apply(
-            fontFamily: '.SF Pro Text',
-            fontFamilyFallback: const <String>['.SF Pro Display'],
-          )
-        : GoogleFonts.interTextTheme(base);
-
-    TextStyle osw(TextStyle? s, FontWeight weight) => AppTypography.brand(
-          size: s?.fontSize,
-          weight: weight,
-          height: 1.05,
-          color: s?.color,
-        );
-
-    final TextTheme textTheme = body.copyWith(
-      displayLarge: osw(base.displayLarge, FontWeight.w700),
-      displayMedium: osw(base.displayMedium, FontWeight.w700),
-      displaySmall: osw(base.displaySmall, FontWeight.w700),
-      headlineLarge: osw(base.headlineLarge, FontWeight.w700),
-      headlineMedium: osw(base.headlineMedium, FontWeight.w700),
-      headlineSmall: osw(base.headlineSmall, FontWeight.w700),
-      titleLarge: osw(base.titleLarge, FontWeight.w600),
-      titleMedium: osw(base.titleMedium, FontWeight.w600),
-    );
-
-    return ThemeData(
-      useMaterial3: true,
-      colorScheme: scheme,
-      textTheme: textTheme,
-      scaffoldBackgroundColor: Colors.transparent,
-      canvasColor: Colors.transparent,
-      appBarTheme: AppBarTheme(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        centerTitle: false,
-        // Athletic Oswald screen titles.
-        titleTextStyle: AppTypography.screenTitle(size: 24, color: onSurface),
-        foregroundColor: onSurface,
-      ),
-      dividerColor: onSurface.withValues(alpha: 0.12),
-      inputDecorationTheme: InputDecorationTheme(
-        filled: true,
-        fillColor: onSurface.withValues(alpha: 0.05),
-        // Pill inputs to contrast the structured grid.
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(28),
-          borderSide: BorderSide(color: onSurface.withValues(alpha: 0.14)),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(28),
-          borderSide: const BorderSide(color: FitBoxColors.red, width: 1.5),
-        ),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(28),
-          borderSide: BorderSide(color: onSurface.withValues(alpha: 0.14)),
-        ),
-        contentPadding:
-            const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
-      ),
-      filledButtonTheme: FilledButtonThemeData(
-        style: FilledButton.styleFrom(
-          backgroundColor: FitBoxColors.red,
-          foregroundColor: Colors.white,
-          minimumSize: const Size.fromHeight(54),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
-          textStyle: AppTypography.button(size: 15),
-        ),
-      ),
-      outlinedButtonTheme: OutlinedButtonThemeData(
-        style: OutlinedButton.styleFrom(
-          foregroundColor: onSurface,
-          minimumSize: const Size.fromHeight(54),
-          side: BorderSide(color: onSurface.withValues(alpha: 0.18)),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
-          textStyle: AppTypography.button(size: 15),
-        ),
-      ),
-    );
-  }
 }
