@@ -9,15 +9,19 @@ import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
-import '../../core/theme/app_theme.dart';
+import 'package:intl/intl.dart';
+
+import '../../core/theme/map_style.dart';
+import '../../core/util/pace.dart';
 import '../../data/models/geo_point.dart';
 import '../../data/models/run_activity.dart';
+import '../widgets/fb/fb.dart';
 
 enum _CardStyle { map, story, transparent }
 
-/// Strava-style "Share Activity" screen. First snapshots the run's route on a
-/// real Google map (a live map can't be captured by RepaintBoundary), then lets
-/// you swipe between share-card styles and share the selected one as an image.
+/// The share screen. First snapshots the run's route on a real Google map (a
+/// live map can't be captured by RepaintBoundary), then lets you choose a card
+/// style and share it as an image.
 class ShareRunSheet extends StatefulWidget {
   const ShareRunSheet({super.key, required this.run});
 
@@ -28,15 +32,8 @@ class ShareRunSheet extends StatefulWidget {
 }
 
 class _ShareRunSheetState extends State<ShareRunSheet> {
-  final PageController _controller = PageController(viewportFraction: 0.82);
-  final List<GlobalKey> _keys =
-      List<GlobalKey>.generate(3, (_) => GlobalKey());
-  static const List<_CardStyle> _styles = <_CardStyle>[
-    _CardStyle.map,
-    _CardStyle.story,
-    _CardStyle.transparent,
-  ];
-  int _index = 0;
+  final GlobalKey _key = GlobalKey();
+  _CardStyle _style = _CardStyle.map;
   bool _busy = false;
 
   Uint8List? _mapBytes;
@@ -50,19 +47,12 @@ class _ShareRunSheetState extends State<ShareRunSheet> {
     _preparing = _hasRoute; // snapshot the map first when there's a route
   }
 
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
   Future<void> _share() async {
     if (_busy) return;
     setState(() => _busy = true);
     try {
-      final RenderRepaintBoundary boundary = _keys[_index]
-          .currentContext!
-          .findRenderObject()! as RenderRepaintBoundary;
+      final RenderRepaintBoundary boundary =
+          _key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
       final ui.Image image = await boundary.toImage(pixelRatio: 3.0);
       final ByteData? data =
           await image.toByteData(format: ui.ImageByteFormat.png);
@@ -88,13 +78,14 @@ class _ShareRunSheetState extends State<ShareRunSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final ColorScheme cs = Theme.of(context).colorScheme;
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Share Activity'),
-        leading: const CloseButton(),
+    return FbScreen(
+      child: Column(
+        children: <Widget>[
+          FbHeader(
+              onBack: () => Navigator.of(context).pop(), title: 'Share'),
+          Expanded(child: _preparing ? _preparingView() : _previewView()),
+        ],
       ),
-      body: _preparing ? _preparingView() : _carouselView(cs),
     );
   }
 
@@ -134,83 +125,53 @@ class _ShareRunSheetState extends State<ShareRunSheet> {
     );
   }
 
-  Widget _carouselView(ColorScheme cs) {
-    return Column(
-      children: <Widget>[
-        const SizedBox(height: 8),
-        Expanded(
-          child: PageView.builder(
-            controller: _controller,
-            onPageChanged: (int i) => setState(() => _index = i),
-            itemCount: _styles.length,
-            itemBuilder: (BuildContext context, int i) {
-              final _CardStyle style = _styles[i];
-              final Widget card = RepaintBoundary(
-                key: _keys[i],
-                child: _ShareCard(
-                    run: widget.run, style: style, mapBytes: _mapBytes),
-              );
-              return Center(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 8),
-                  child: AspectRatio(
-                    aspectRatio: 9 / 16,
-                    // Transparent style: show a checkerboard BEHIND (not captured)
-                    // so it's clear the exported PNG is see-through.
-                    child: style == _CardStyle.transparent
-                        ? DecoratedBox(
-                            decoration: const BoxDecoration(),
-                            child: CustomPaint(
-                              painter: _CheckerPainter(),
-                              child: card,
-                            ),
-                          )
-                        : card,
-                  ),
-                ),
-              );
-            },
-          ),
-        ),
-        const SizedBox(height: 14),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: List<Widget>.generate(_styles.length, (int i) {
-            final bool active = i == _index;
-            return AnimatedContainer(
-              duration: const Duration(milliseconds: 220),
-              margin: const EdgeInsets.symmetric(horizontal: 4),
-              width: active ? 22 : 7,
-              height: 7,
-              decoration: BoxDecoration(
-                color: active
-                    ? FitBoxColors.red
-                    : cs.onSurface.withValues(alpha: 0.2),
-                borderRadius: BorderRadius.circular(4),
+  Widget _previewView() {
+    final Widget card = RepaintBoundary(
+      key: _key,
+      // The exported image must not change with the phone's text size.
+      child: MediaQuery.withNoTextScaling(
+        child: _ShareCard(
+            run: widget.run, style: _style, mapBytes: _mapBytes),
+      ),
+    );
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+          FbSpace.page, FbSpace.s, FbSpace.page, FbSpace.l),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Expanded(
+            child: Center(
+              child: AspectRatio(
+                aspectRatio: 9 / 13,
+                // The checkerboard sits behind the capture boundary, so it
+                // shows the clear card is see-through without being exported.
+                child: _style == _CardStyle.transparent
+                    ? CustomPaint(painter: _CheckerPainter(), child: card)
+                    : card,
               ),
-            );
-          }),
-        ),
-        Padding(
-          padding: EdgeInsets.fromLTRB(
-              20, 16, 20, 20 + MediaQuery.paddingOf(context).bottom),
-          child: SizedBox(
-            width: double.infinity,
-            height: 54,
-            child: FilledButton.icon(
-              onPressed: _busy ? null : _share,
-              icon: _busy
-                  ? const SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(
-                          strokeWidth: 2, color: Colors.white))
-                  : const Icon(Icons.ios_share),
-              label: Text(_busy ? 'Preparing…' : 'Share'),
             ),
           ),
-        ),
-      ],
+          const SizedBox(height: FbSpace.l),
+          FbSegmented<_CardStyle>(
+            options: const <_CardStyle, String>{
+              _CardStyle.map: 'Map',
+              _CardStyle.story: 'Story',
+              _CardStyle.transparent: 'Clear',
+            },
+            selected: _style,
+            activeColor: FbColors.bone,
+            onChanged: (_CardStyle v) => setState(() => _style = v),
+          ),
+          const SizedBox(height: FbSpace.m),
+          FbButton(
+            label: _busy ? 'Preparing…' : 'Share',
+            icon: FbIcons.share,
+            loading: _busy,
+            onPressed: _busy ? null : _share,
+          ),
+        ],
+      ),
     );
   }
 }
@@ -280,7 +241,7 @@ class _SnapshotMapState extends State<_SnapshotMap> {
     });
     return GoogleMap(
       initialCameraPosition: CameraPosition(target: pts.first, zoom: 15),
-      style: _darkMapStyle,
+      style: fbMapStyle,
       liteModeEnabled: false,
       myLocationEnabled: false,
       zoomControlsEnabled: false,
@@ -291,8 +252,8 @@ class _SnapshotMapState extends State<_SnapshotMap> {
         Polyline(
           polylineId: const PolylineId('r'),
           points: pts,
-          color: FitBoxColors.red,
-          width: 6,
+          color: FbColors.lime,
+          width: 4,
           startCap: Cap.roundCap,
           endCap: Cap.roundCap,
           jointType: JointType.round,
@@ -302,7 +263,7 @@ class _SnapshotMapState extends State<_SnapshotMap> {
   }
 }
 
-/// One share-card style, rendered at a fixed 9:16 aspect for capture.
+/// One share-card style, rendered at a fixed aspect for capture.
 class _ShareCard extends StatelessWidget {
   const _ShareCard({required this.run, required this.style, this.mapBytes});
 
@@ -310,240 +271,146 @@ class _ShareCard extends StatelessWidget {
   final _CardStyle style;
   final Uint8List? mapBytes;
 
-  String get _distance => '${run.distanceKm.toStringAsFixed(2)} km';
+  String get _km => run.distanceKm.toStringAsFixed(2);
   String get _time {
     final int s = run.duration.inSeconds;
     return '${s ~/ 60}m ${s % 60}s';
   }
 
-  String get _pace {
-    final double p = run.paceMinPerKm;
-    if (p <= 0) return "0'00";
-    final int m = p.floor();
-    final int sec = ((p - m) * 60).round();
-    return "$m'${sec.toString().padLeft(2, '0')}";
-  }
+  String get _pace => '${formatPace(run.paceMinPerKm)} /km';
+  String get _date => DateFormat('d MMM yyyy').format(run.date);
 
-  bool get _hasMap => mapBytes != null;
+  Widget _trace() => CustomPaint(
+      painter: _RoutePainter(run.route, stroke: 5),
+      child: const SizedBox.expand());
+
+  /// The route on the map snapshot, or on its own without one.
+  Widget _picture() => mapBytes != null
+      ? Image.memory(mapBytes!, fit: BoxFit.cover)
+      : ColoredBox(color: FbColors.ink, child: _trace());
 
   @override
   Widget build(BuildContext context) {
     switch (style) {
       case _CardStyle.map:
-        return _mapCard();
+        return ClipRRect(
+          borderRadius: BorderRadius.circular(FbRadius.media),
+          child: Stack(
+            fit: StackFit.expand,
+            children: <Widget>[
+              _picture(),
+              Positioned(left: 14, right: 14, bottom: 14, child: _statCard()),
+            ],
+          ),
+        );
       case _CardStyle.story:
-        return _storyCard();
-      case _CardStyle.transparent:
-        return _transparentCard();
-    }
-  }
-
-  Widget _brand({Color color = Colors.white}) => Text('FITBOX SPORTS',
-      style: AppTypography.brand(
-          size: 15, weight: FontWeight.w700, letterSpacing: 1.5, color: color));
-
-  Widget _mapImageOr(Widget fallback) => _hasMap
-      ? Image.memory(mapBytes!, fit: BoxFit.cover)
-      : fallback;
-
-  Widget _trace({double stroke = 5}) =>
-      CustomPaint(painter: _RoutePainter(run.route, stroke: stroke));
-
-  // 1) Map-style — real map (or trace fallback), stats over a bottom scrim.
-  Widget _mapCard() {
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(20),
-      child: Stack(
-        fit: StackFit.expand,
-        children: <Widget>[
-          _mapImageOr(
-            Container(
-              decoration: const BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: <Color>[Color(0xFF15181C), Color(0xFF0B0D10)],
-                ),
-              ),
-              child: Stack(fit: StackFit.expand, children: <Widget>[
-                CustomPaint(painter: _GridPainter()),
-                Padding(padding: const EdgeInsets.all(22), child: _trace(stroke: 6)),
-              ]),
-            ),
-          ),
-          // Bottom scrim for legibility.
-          const DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.center,
-                end: Alignment.bottomCenter,
-                colors: <Color>[Color(0x00000000), Color(0xE6000000)],
-              ),
-            ),
-          ),
-          Positioned(
-            left: 20,
-            right: 20,
-            bottom: 22,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: <Widget>[
-                    const Icon(Icons.directions_run,
-                        color: Colors.white, size: 22),
-                    _brand(),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                Text(run.title.toUpperCase(),
-                    style:
-                        AppTypography.heading(size: 22, color: Colors.white)),
-                const SizedBox(height: 12),
-                Row(
-                  children: <Widget>[
-                    _stat('DISTANCE', _distance),
-                    const SizedBox(width: 22),
-                    _stat('TIME', _time),
-                    const SizedBox(width: 22),
-                    _stat('PACE', '$_pace /km'),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  // 2) Story-style — branded dark card with a map/route panel + stats.
-  Widget _storyCard() {
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(20),
-      child: Container(
-        color: const Color(0xFF0A0C0F),
-        child: Stack(
-          fit: StackFit.expand,
-          children: <Widget>[
-            CustomPaint(painter: _StripePainter()),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(22, 40, 22, 28),
+        return ClipRRect(
+          borderRadius: BorderRadius.circular(FbRadius.media),
+          child: ColoredBox(
+            color: FbColors.ink,
+            child: Padding(
+              padding: const EdgeInsets.all(14),
               child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: <Widget>[
                   Expanded(
                     child: ClipRRect(
-                      borderRadius: BorderRadius.circular(18),
-                      child: _mapImageOr(
-                        Container(
-                          decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.05),
-                            border: Border.all(
-                                color: Colors.white.withValues(alpha: 0.10)),
-                            borderRadius: BorderRadius.circular(18),
-                          ),
-                          padding: const EdgeInsets.all(18),
-                          child: _trace(stroke: 5),
-                        ),
-                      ),
+                      borderRadius: BorderRadius.circular(FbRadius.row),
+                      child: _picture(),
                     ),
                   ),
-                  const SizedBox(height: 18),
-                  Text(run.title.toUpperCase(),
-                      textAlign: TextAlign.center,
-                      style:
-                          AppTypography.heading(size: 24, color: Colors.white)),
-                  const SizedBox(height: 16),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                    children: <Widget>[
-                      _stat('DISTANCE', _distance, center: true),
-                      _stat('TIME', _time, center: true),
-                      _stat('PACE', _pace, center: true),
-                    ],
-                  ),
-                  const Spacer(),
-                  Text('RUN · CAPTURE · EARN',
-                      style: AppTypography.label(
-                          size: 10,
-                          color: Colors.white.withValues(alpha: 0.5))),
-                  const SizedBox(height: 8),
-                  _brand(color: FitBoxColors.red),
+                  const SizedBox(height: FbSpace.m),
+                  FbFitText('${run.title}.',
+                      style: FbText.headline(30, color: FbColors.bone)),
+                  const SizedBox(height: FbSpace.m),
+                  _statCard(),
                 ],
               ),
             ),
+          ),
+        );
+      case _CardStyle.transparent:
+        return Padding(
+          padding: const EdgeInsets.all(FbSpace.page),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              Expanded(child: _trace()),
+              const SizedBox(height: FbSpace.m),
+              Text('$_km km',
+                  textAlign: TextAlign.center,
+                  style: FbText.stat(64, color: FbColors.bone)),
+              const SizedBox(height: FbSpace.s),
+              Text('$_time · $_pace',
+                  textAlign: TextAlign.center,
+                  style: FbText.body(
+                      size: 18,
+                      weight: FontWeight.w600,
+                      color: FbColors.bone)),
+              const SizedBox(height: FbSpace.m),
+              const Center(child: FbWordmark(color: FbColors.bone)),
+            ],
+          ),
+        );
+    }
+  }
+
+  Widget _statCard() => Container(
+        padding: const EdgeInsets.all(18),
+        decoration: BoxDecoration(
+          color: FbColors.lime,
+          borderRadius: BorderRadius.circular(FbRadius.row),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            Row(
+              children: <Widget>[
+                Text('fitbox',
+                    style: FbText.body(
+                        size: 18,
+                        weight: FontWeight.w700,
+                        color: FbColors.ink)),
+                const Spacer(),
+                Text(_date.toUpperCase(),
+                    style: FbText.label(color: FbColors.ink)),
+              ],
+            ),
+            const SizedBox(height: FbSpace.s),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text('$_km km',
+                  style: FbText.stat(52, color: FbColors.ink)),
+            ),
+            const SizedBox(height: FbSpace.m),
+            Row(
+              children: <Widget>[
+                _stat('Time', _time),
+                const SizedBox(width: FbSpace.xl),
+                _stat('Pace', _pace),
+              ],
+            ),
           ],
         ),
-      ),
-    );
-  }
+      );
 
-  // 3) Transparent — genuinely transparent PNG (no background painted).
-  Widget _transparentCard() {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 30),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
+  Widget _stat(String label, String value) => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          _bigStat('DISTANCE', _distance),
-          const SizedBox(height: 22),
-          _bigStat('TIME', _time),
-          const SizedBox(height: 22),
-          _bigStat('PACE', '$_pace /km'),
-          const SizedBox(height: 24),
-          SizedBox(height: 150, child: _trace(stroke: 6)),
-          const SizedBox(height: 16),
-          _brand(),
+          Text(label.toUpperCase(), style: FbText.label(color: FbColors.ink)),
+          Text(value, style: FbText.stat(18, color: FbColors.ink)),
         ],
-      ),
-    );
-  }
-
-  Widget _stat(String label, String value, {bool center = false}) {
-    return Column(
-      crossAxisAlignment:
-          center ? CrossAxisAlignment.center : CrossAxisAlignment.start,
-      children: <Widget>[
-        Text(label,
-            style: AppTypography.label(
-                size: 9, color: Colors.white.withValues(alpha: 0.7))),
-        const SizedBox(height: 3),
-        Text(value,
-            style: AppTypography.brand(
-                size: 18,
-                weight: FontWeight.w700,
-                letterSpacing: -0.3,
-                color: Colors.white)),
-      ],
-    );
-  }
-
-  Widget _bigStat(String label, String value) {
-    return Column(
-      children: <Widget>[
-        Text(label,
-            style: AppTypography.label(
-                size: 12, color: Colors.white.withValues(alpha: 0.85))),
-        const SizedBox(height: 4),
-        Text(value,
-            style: AppTypography.brand(
-                size: 34,
-                weight: FontWeight.w700,
-                letterSpacing: -0.3,
-                color: Colors.white)),
-      ],
-    );
-  }
+      );
 }
 
-/// Draws the run route, normalized + aspect-correct, as a glowing red line.
+/// Draws the run route, normalized and aspect-correct, as a lime line.
 class _RoutePainter extends CustomPainter {
   _RoutePainter(this.route, {this.stroke = 5});
 
   final List<GeoPoint> route;
   final double stroke;
-  static const Color color = FitBoxColors.red;
+  static const Color color = FbColors.lime;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -579,61 +446,12 @@ class _RoutePainter extends CustomPainter {
     canvas.drawPath(
       path,
       Paint()
-        ..color = color.withValues(alpha: 0.4)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = stroke + 6
-        ..strokeCap = StrokeCap.round
-        ..strokeJoin = StrokeJoin.round
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6),
-    );
-    canvas.drawPath(
-      path,
-      Paint()
         ..color = color
         ..style = PaintingStyle.stroke
         ..strokeWidth = stroke
         ..strokeCap = StrokeCap.round
         ..strokeJoin = StrokeJoin.round,
     );
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
-}
-
-class _GridPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final Paint p = Paint()
-      ..color = Colors.white.withValues(alpha: 0.05)
-      ..strokeWidth = 1;
-    const double step = 40;
-    for (double x = 0; x < size.width; x += step) {
-      canvas.drawLine(Offset(x, 0), Offset(x, size.height), p);
-    }
-    for (double y = 0; y < size.height; y += step) {
-      canvas.drawLine(Offset(0, y), Offset(size.width, y), p);
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
-}
-
-class _StripePainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final Paint p = Paint()..color = FitBoxColors.red.withValues(alpha: 0.9);
-    for (int i = 0; i < 2; i++) {
-      final double y = -40.0 + i * 46;
-      final Path path = Path()
-        ..moveTo(size.width * 0.55, y)
-        ..lineTo(size.width * 1.1, y)
-        ..lineTo(size.width * 1.1, y + 26)
-        ..lineTo(size.width * 0.55 + 40, y + 26)
-        ..close();
-      canvas.drawPath(path, p);
-    }
   }
 
   @override
@@ -661,16 +479,3 @@ class _CheckerPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
-
-const String _darkMapStyle = '''
-[
-  {"elementType":"geometry","stylers":[{"color":"#12151a"}]},
-  {"elementType":"labels.icon","stylers":[{"visibility":"off"}]},
-  {"elementType":"labels.text.fill","stylers":[{"color":"#8a8f98"}]},
-  {"elementType":"labels.text.stroke","stylers":[{"color":"#12151a"}]},
-  {"featureType":"poi","stylers":[{"visibility":"off"}]},
-  {"featureType":"road","elementType":"geometry","stylers":[{"color":"#22262d"}]},
-  {"featureType":"transit","stylers":[{"visibility":"off"}]},
-  {"featureType":"water","elementType":"geometry","stylers":[{"color":"#0a0c0f"}]}
-]
-''';
