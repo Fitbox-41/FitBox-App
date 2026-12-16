@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 
-import '../../core/theme/app_theme.dart';
 import '../../data/models/fitness_stats.dart';
 import '../../data/models/run_activity.dart';
 import '../../data/models/territory.dart';
@@ -10,9 +9,7 @@ import '../../data/providers.dart';
 import '../../data/recorded_runs.dart';
 import '../../data/territory_repository.dart';
 import '../auth/auth_controller.dart';
-import '../widgets/common.dart';
-import '../widgets/glass.dart';
-import '../widgets/motion.dart';
+import '../widgets/fb/fb.dart';
 
 /// Targets and achievements, all computed from the user's own recorded runs —
 /// nothing here is illustrative.
@@ -66,78 +63,84 @@ class GoalsScreen extends ConsumerWidget {
           orElse: () => 0,
         );
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('Goals')),
-      body: RefreshIndicator(
-        onRefresh: () async {
-          ref.invalidate(recordedRunsProvider);
-          ref.invalidate(territoriesProvider);
-        },
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
-          children: <Widget>[
-            const SectionHeader('Targets'),
-            _GoalCard(
-              label: 'Daily steps',
-              value: '${_fmtInt(todaySteps)} / ${_fmtInt(dailyStepGoal)}',
-              progress: (todaySteps / dailyStepGoal).clamp(0.0, 1.0),
+    final NumberFormat fmt = NumberFormat.decimalPattern();
+    return FbScreen(
+      safeBottom: false,
+      child: Column(
+        children: <Widget>[
+          const FbHeader(),
+          Expanded(
+            child: RefreshIndicator(
+              onRefresh: () async {
+                ref.invalidate(recordedRunsProvider);
+                ref.invalidate(territoriesProvider);
+              },
+              child: ListView(
+                padding: EdgeInsets.fromLTRB(FbSpace.page, FbSpace.s,
+                    FbSpace.page,
+                    MediaQuery.paddingOf(context).bottom + FbSpace.l),
+                children: <Widget>[
+                  const FbHeadline('Goals.'),
+                  const SizedBox(height: FbSpace.l),
+                  const FbLabel('Targets'),
+                  const SizedBox(height: FbSpace.s),
+                  _GoalCard(
+                    label: 'Daily steps',
+                    value:
+                        '${fmt.format(todaySteps)} / ${fmt.format(dailyStepGoal)}',
+                    progress: (todaySteps / dailyStepGoal).clamp(0.0, 1.0),
+                  ),
+                  const SizedBox(height: 10),
+                  _GoalCard(
+                    label: 'Weekly distance',
+                    value: '${weekKm.toStringAsFixed(1)} / '
+                        '${_weeklyDistanceGoalKm.toStringAsFixed(0)} km',
+                    progress:
+                        (weekKm / _weeklyDistanceGoalKm).clamp(0.0, 1.0),
+                  ),
+                  const SizedBox(height: 10),
+                  _GoalCard(
+                    label: 'Weekly runs',
+                    value: '$weekRuns / $_weeklyRunGoal runs',
+                    progress: (weekRuns / _weeklyRunGoal).clamp(0.0, 1.0),
+                  ),
+                  const SizedBox(height: FbSpace.xl),
+                  const FbLabel('Achievements'),
+                  const SizedBox(height: FbSpace.m),
+                  _BadgeGrid(badges: <_Badge>[
+                    _Badge(
+                        icon: FbIcons.bolt,
+                        label: 'First run',
+                        unlocked: runs.isNotEmpty),
+                    _Badge(
+                        icon: FbIcons.flame,
+                        label: '3-day streak',
+                        unlocked: _longestStreak(runs) >= 3),
+                    _Badge(
+                        icon: FbIcons.mountain,
+                        label: '10 km club',
+                        unlocked: totalKm >= 10),
+                    _Badge(
+                        icon: FbIcons.territory,
+                        label: 'Landowner',
+                        unlocked: myArea >= 100000), // 0.1 km² held
+                    _Badge(
+                        icon: FbIcons.speed,
+                        label: 'Sub-6 pace',
+                        unlocked: bestPace.isFinite && bestPace < 6),
+                    _Badge(
+                        icon: FbIcons.trophy,
+                        label: 'Top of map',
+                        unlocked: myRank == 1),
+                  ]),
+                ],
+              ),
             ),
-            const SizedBox(height: 12),
-            _GoalCard(
-              label: 'Weekly distance',
-              value:
-                  '${weekKm.toStringAsFixed(1)} / ${_weeklyDistanceGoalKm.toStringAsFixed(0)} km',
-              progress: (weekKm / _weeklyDistanceGoalKm).clamp(0.0, 1.0),
-            ),
-            const SizedBox(height: 12),
-            _GoalCard(
-              label: 'Weekly runs',
-              value: '$weekRuns / $_weeklyRunGoal runs',
-              progress: (weekRuns / _weeklyRunGoal).clamp(0.0, 1.0),
-            ),
-            const SizedBox(height: 28),
-            const SectionHeader('Achievements'),
-            GridView.count(
-              crossAxisCount: 3,
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              mainAxisSpacing: 12,
-              crossAxisSpacing: 12,
-              children: <Widget>[
-                _Badge(
-                    icon: Icons.bolt,
-                    label: 'First run',
-                    unlocked: runs.isNotEmpty),
-                _Badge(
-                    icon: Icons.local_fire_department,
-                    label: '3-day streak',
-                    unlocked: _longestStreak(runs) >= 3),
-                _Badge(
-                    icon: Icons.terrain,
-                    label: '10 km club',
-                    unlocked: totalKm >= 10),
-                _Badge(
-                    icon: Icons.map,
-                    label: 'Landowner',
-                    unlocked: myArea >= 100000), // 0.1 km² held
-                _Badge(
-                    icon: Icons.speed,
-                    label: 'Sub-6 pace',
-                    unlocked: bestPace.isFinite && bestPace < 6),
-                _Badge(
-                    icon: Icons.emoji_events,
-                    label: 'Top of the map',
-                    unlocked: myRank == 1),
-              ],
-            ),
-          ].revealStagger(),
-        ),
+          ),
+        ],
       ),
     );
   }
-
-  static String _fmtInt(int v) => v.toString().replaceAllMapped(
-      RegExp(r'(\d)(?=(\d{3})+$)'), (Match m) => '${m[1]},');
 
   /// Longest run of consecutive days with at least one recorded run.
   static int _longestStreak(List<RunActivity> runs) {
@@ -163,8 +166,6 @@ class GoalsScreen extends ConsumerWidget {
   }
 }
 
-/// A single goal target as a glass card: an animated brand-red progress ring
-/// with a counting percentage, the target value in Oswald, and a clean label.
 class _GoalCard extends StatelessWidget {
   const _GoalCard(
       {required this.label, required this.value, required this.progress});
@@ -175,113 +176,123 @@ class _GoalCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ColorScheme cs = Theme.of(context).colorScheme;
-    return GlassCard(
-      radius: 24,
+    final FbPalette p = context.fb;
+    return FbCard(
       padding: const EdgeInsets.all(18),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          SizedBox(
-            width: 66,
-            height: 66,
-            // The ring fill and the percentage numeral share one driver so they
-            // animate up together on reveal.
-            child: CountUpText(
-              value: progress,
-              duration: const Duration(milliseconds: 1100),
-              builder: (BuildContext context, double v) => Stack(
-                alignment: Alignment.center,
-                children: <Widget>[
-                  SizedBox(
-                    width: 66,
-                    height: 66,
-                    child: CircularProgressIndicator(
-                      value: v,
-                      strokeWidth: 7,
-                      strokeCap: StrokeCap.round,
-                      backgroundColor: cs.onSurface.withValues(alpha: 0.1),
-                      valueColor: const AlwaysStoppedAnimation<Color>(
-                          FitBoxColors.red),
-                    ),
-                  ),
-                  Text('${(v * 100).round()}%',
-                      style: AppText.data(context, size: 15)),
-                ],
+          FbLabel(label),
+          const SizedBox(height: FbSpace.s),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: <Widget>[
+              Expanded(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(value, style: FbText.stat(28, color: p.text)),
+                ),
               ),
-            ),
+              const SizedBox(width: FbSpace.m),
+              Text('${(progress * 100).round()}%',
+                  style: FbText.stat(28, color: p.limeText)),
+            ],
           ),
-          const SizedBox(width: 18),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Text(label.toUpperCase(),
-                    style: AppText.labelCaps(context, size: 11)),
-                const SizedBox(height: 6),
-                Text(value,
-                    style: AppText.data(context, size: 26, color: cs.onSurface)),
-              ],
-            ),
-          ),
+          const SizedBox(height: FbSpace.m),
+          ExcludeSemantics(child: FbTicks(value: progress)),
         ],
       ),
     );
   }
 }
 
+class _BadgeGrid extends StatelessWidget {
+  const _BadgeGrid({required this.badges});
+
+  final List<_Badge> badges;
+
+  @override
+  Widget build(BuildContext context) => Column(
+        children: <Widget>[
+          for (int row = 0; row < badges.length; row += 3)
+            Padding(
+              padding: const EdgeInsets.only(bottom: FbSpace.l),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  for (final _Badge b in badges.skip(row).take(3))
+                    Expanded(child: b),
+                ],
+              ),
+            ),
+        ],
+      );
+}
+
 class _Badge extends StatelessWidget {
   const _Badge(
       {required this.icon, required this.label, required this.unlocked});
 
-  final IconData icon;
+  final FbIcons icon;
   final String label;
   final bool unlocked;
 
   @override
   Widget build(BuildContext context) {
-    final ColorScheme cs = Theme.of(context).colorScheme;
-    return GlassCard(
-      radius: 20,
-      padding: const EdgeInsets.all(10),
-      onTap: () => HapticFeedback.selectionClick(),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: <Widget>[
-          Container(
-            width: 48,
-            height: 48,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: unlocked
-                  ? FitBoxColors.red.withValues(alpha: 0.16)
-                  : cs.onSurface.withValues(alpha: 0.05),
-              boxShadow: unlocked
-                  ? <BoxShadow>[
-                      BoxShadow(
-                        color: FitBoxColors.red.withValues(alpha: 0.28),
-                        blurRadius: 16,
-                        spreadRadius: -4,
-                      ),
-                    ]
-                  : null,
+    final FbPalette p = context.fb;
+    return MergeSemantics(
+      child: Semantics(
+        value: unlocked ? 'Unlocked' : 'Locked',
+        child: Column(
+          children: <Widget>[
+            CustomPaint(
+              foregroundPainter: unlocked ? null : _DashedCircle(p.line),
+              child: Container(
+                width: 58,
+                height: 58,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: unlocked ? FbColors.lime : null,
+                ),
+                child: FbIcon(icon,
+                    size: 24, color: unlocked ? FbColors.ink : p.muted),
+              ),
             ),
-            child: Icon(icon,
-                size: 26,
-                color: unlocked
-                    ? FitBoxColors.red
-                    : cs.onSurface.withValues(alpha: 0.25)),
-          ),
-          const SizedBox(height: 8),
-          Text(label,
-              textAlign: TextAlign.center,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: AppTypography.caption(
-                size: 11,
-                color: unlocked ? cs.onSurface : cs.onSurfaceVariant,
-              )),
-        ],
+            const SizedBox(height: FbSpace.s),
+            Text(label,
+                textAlign: TextAlign.center,
+                style: FbText.body(
+                    size: 12,
+                    weight: FontWeight.w500,
+                    color: unlocked ? p.text : p.muted)),
+          ],
+        ),
       ),
     );
   }
+}
+
+class _DashedCircle extends CustomPainter {
+  const _DashedCircle(this.color);
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const int dashes = 24;
+    const double sweep = 6.283185307179586 / dashes;
+    final Paint paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.5;
+    final Rect rect = (Offset.zero & size).deflate(1);
+    for (int i = 0; i < dashes; i++) {
+      canvas.drawArc(rect, i * sweep, sweep * 0.55, false, paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_DashedCircle old) => old.color != color;
 }
