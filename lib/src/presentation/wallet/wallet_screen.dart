@@ -173,8 +173,13 @@ class _PointsTermsLink extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final PointsConfig config =
         ref.watch(pointsConfigProvider).value ?? PointsConfig.fallback;
-    final String terms =
-        config.terms.map((String t) => '• $t').join('\n\n');
+    // The first line is a fact about the app itself, so it does not wait on
+    // the server's wording.
+    final String terms = <String>[
+      'No purchase or payment is needed to earn points or to take part in the '
+          'weekly competition.',
+      ...config.terms,
+    ].map((String t) => '• $t').join('\n\n');
     return Center(
       child: FbLink(
         'How points work · Terms',
