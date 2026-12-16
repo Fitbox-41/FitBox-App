@@ -1,210 +1,187 @@
-import 'package:flutter/gestures.dart';
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/config/app_config.dart';
-import '../../core/theme/app_theme.dart';
 import '../widgets/external_link.dart';
-import '../widgets/glass.dart';
-import '../widgets/hero_carousel.dart';
+import '../widgets/fb/fb.dart';
 import 'auth_controller.dart';
 
-/// The first screen users see (unauthenticated): a full-bleed hero carousel with
-/// a clean auth sheet — Sign In / Create Account. Google & Apple sign-in live on
-/// the Sign In screen. Inspired by Strava / Nike Run Club / Adidas Running.
-class AuthLandingScreen extends StatelessWidget {
+/// The first screen users see when signed out: the photo, four swipeable
+/// pitches, and the ways in.
+class AuthLandingScreen extends ConsumerStatefulWidget {
   const AuthLandingScreen({super.key});
 
-  static const List<HeroSlide> _slides = <HeroSlide>[
-    HeroSlide(
-      image: 'assets/hero/login1.png',
-      heading: 'Move every day',
-      caption: 'Track every run, walk and workout effortlessly.',
+  @override
+  ConsumerState<AuthLandingScreen> createState() => _AuthLandingScreenState();
+}
+
+class _AuthLandingScreenState extends ConsumerState<AuthLandingScreen> {
+  static const List<(String, String)> _slides = <(String, String)>[
+    ('Move every\nday.', 'Track every run, walk and workout effortlessly.'),
+    ('Know your\nprogress.', 'See beautiful insights and performance trends.'),
+    (
+      'Compete with\nfriends.',
+      'Stay motivated through challenges and territory.'
     ),
-    HeroSlide(
-      image: 'assets/hero/login2.png',
-      heading: 'Know your progress',
-      caption: 'See beautiful insights and performance trends.',
-    ),
-    HeroSlide(
-      image: 'assets/hero/login3.png',
-      heading: 'Compete with friends',
-      caption: 'Stay motivated through challenges and territory.',
-    ),
-    HeroSlide(
-      image: 'assets/hero/login4.png',
-      heading: 'Become your best',
-      caption: 'Build consistency and improve every week.',
-    ),
+    ('Become your\nbest.', 'Build consistency and improve every week.'),
   ];
 
+  Timer? _timer;
+  int _page = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _start();
+  }
+
+  void _start() {
+    _timer?.cancel();
+    _timer = Timer.periodic(const Duration(seconds: 3), (_) {
+      if (!mounted || context.reduceMotion) return;
+      // Hold still while Sign in or Sign up covers this screen.
+      if (ModalRoute.of(context)?.isCurrent == false) return;
+      _show(_page + 1);
+    });
+  }
+
+  void _show(int page) => setState(() => _page = page % _slides.length);
+
+  void _swipe(DragEndDetails d) {
+    final double v = d.primaryVelocity ?? 0;
+    if (v == 0) return;
+    _show(_page + (v < 0 ? 1 : _slides.length - 1));
+    _start();
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: LayoutBuilder(
-        builder: (BuildContext context, BoxConstraints c) {
-          final double h = c.maxHeight;
-          // Sheet is tall enough to fit ALL its content (logo + tagline + both
-          // buttons + terms) with no scroll, while the hero photo stays dominant.
-          final double sheetH = (h * 0.45).clamp(424.0, 500.0);
-          const double overlap = 28; // sheet blends up over the photo
-
-          return Stack(
+    final FbPalette p = context.fb;
+    final (String heading, String caption) = _slides[_page];
+    return FbScreen(
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 480),
+          child: Column(
             children: <Widget>[
-              Positioned.fill(
-                child: HeroCarousel(
-                  slides: _slides,
-                  bottomInset: sheetH - overlap,
+              const FbHeader(),
+              Expanded(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(
+                      FbSpace.page, FbSpace.s, FbSpace.page, FbSpace.l),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: <Widget>[
+                      GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onHorizontalDragEnd: _swipe,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: <Widget>[
+                            FbPhoto(
+                              'assets/hero/onboard1.png',
+                              height: 300,
+                              alignment: const Alignment(0, -0.4),
+                              overlays: <Widget>[
+                                Positioned(
+                                  left: 16,
+                                  top: 16,
+                                  child: FbTag('0${_page + 1} — 04',
+                                      style: FbTagStyle.ink),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: FbSpace.m),
+                            Row(
+                              children: <Widget>[
+                                for (int i = 0;
+                                    i < _slides.length;
+                                    i++) ...<Widget>[
+                                  if (i > 0) const SizedBox(width: 6),
+                                  Expanded(
+                                    child: Container(
+                                      height: 3,
+                                      color: i == _page ? p.text : p.line,
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            ),
+                            const SizedBox(height: FbSpace.m),
+                            FbFitText(heading,
+                                style: FbText.headline(54, color: p.text)),
+                            const SizedBox(height: FbSpace.m),
+                            Text(caption,
+                                style:
+                                    FbText.body(size: 16, color: p.muted)),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: FbSpace.m),
+                      FbButton(
+                        style: FbButtonStyle.ink,
+                        label: 'Create account',
+                        onPressed: () => context.push('/signup'),
+                      ),
+                      const SizedBox(height: FbSpace.m),
+                      FbButton(
+                        style: FbButtonStyle.ghost,
+                        label: 'Sign in',
+                        onPressed: () => context.push('/signin'),
+                      ),
+                      const SizedBox(height: FbSpace.s),
+                      Wrap(
+                        alignment: WrapAlignment.spaceBetween,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: <Widget>[
+                          FbLink('Continue as guest', onTap: () {
+                            HapticFeedback.selectionClick();
+                            ref.read(guestModeProvider.notifier).enter();
+                            context.go('/home');
+                          }),
+                          // Continuing accepts these, so both have to open.
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: <Widget>[
+                              _legal(context, 'Terms', AppConfig.termsUrl),
+                              const FbLabel('·'),
+                              _legal(context, 'Privacy',
+                                  AppConfig.privacyPolicyUrl),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
               ),
-              Positioned(
-                left: 0,
-                right: 0,
-                bottom: 0,
-                height: sheetH,
-                child: const _AuthSheet(),
-              ),
             ],
-          );
-        },
-      ),
-    );
-  }
-}
-
-/// The auth sheet. Theme-aware (follows the phone's light/dark setting like the
-/// rest of the app). Its top edge fades in from transparent so the hero photo
-/// blends smoothly into the sheet instead of a hard cut.
-class _AuthSheet extends ConsumerWidget {
-  const _AuthSheet();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final ColorScheme cs = Theme.of(context).colorScheme;
-    final bool isDark = Theme.of(context).brightness == Brightness.dark;
-    final Color surface =
-        isDark ? FitBoxColors.bgBottomDark : const Color(0xFFF6F7F9);
-    final Color muted = cs.onSurfaceVariant;
-    final double safeBottom = MediaQuery.paddingOf(context).bottom;
-
-    return Container(
-      width: double.infinity,
-      decoration: BoxDecoration(
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(30)),
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: <Color>[
-            surface.withValues(alpha: 0.0),
-            surface.withValues(alpha: 0.75),
-            surface,
-            surface,
-          ],
-          stops: const <double>[0.0, 0.08, 0.18, 1.0],
-        ),
-      ),
-      child: SingleChildScrollView(
-        // The sheet is sized to fit this content, so it never actually scrolls;
-        // the scroll view is only a safety net on unusually short screens.
-        padding: EdgeInsets.fromLTRB(24, 36, 24, safeBottom + 14),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: <Widget>[
-            const Center(child: LogoBadge(width: 104, glow: false)),
-            const SizedBox(height: 6),
-            Text('RUN · CAPTURE · EARN',
-                textAlign: TextAlign.center,
-                style: AppTypography.label(size: 11, color: muted)),
-            const SizedBox(height: 20),
-            GlowButton(
-              label: 'Create Account',
-              icon: Icons.arrow_forward,
-              onPressed: () => context.push('/signup'),
-            ),
-            const SizedBox(height: 10),
-            _OutlineButton(
-              label: 'Sign In',
-              onTap: () => context.push('/signin'),
-            ),
-            const SizedBox(height: 4),
-            TextButton(
-              onPressed: () {
-                HapticFeedback.selectionClick();
-                ref.read(guestModeProvider.notifier).enter();
-                context.go('/home');
-              },
-              child: Text('Continue as guest',
-                  style: AppTypography.button(size: 13, color: muted)),
-            ),
-            const SizedBox(height: 6),
-            // These are the agreement the user is being asked to accept, so
-            // they have to actually open — underlining text that does nothing
-            // is worse than not offering the link.
-            Text.rich(
-              TextSpan(
-                text: 'By continuing, you agree to our ',
-                children: <TextSpan>[
-                  TextSpan(
-                    text: 'Terms',
-                    style: const TextStyle(decoration: TextDecoration.underline),
-                    recognizer: TapGestureRecognizer()
-                      ..onTap = () => openExternalUrl(context, AppConfig.termsUrl),
-                  ),
-                  const TextSpan(text: ' & '),
-                  TextSpan(
-                    text: 'Privacy Policy',
-                    style: const TextStyle(decoration: TextDecoration.underline),
-                    recognizer: TapGestureRecognizer()
-                      ..onTap =
-                          () => openExternalUrl(context, AppConfig.privacyPolicyUrl),
-                  ),
-                ],
-              ),
-              textAlign: TextAlign.center,
-              style: AppTypography.caption(size: 11, color: muted),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Rectangular outlined button (Adidas-style) with an uppercase Oswald label.
-class _OutlineButton extends StatelessWidget {
-  const _OutlineButton({required this.label, required this.onTap});
-
-  final String label;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final ColorScheme cs = Theme.of(context).colorScheme;
-    return SizedBox(
-      height: 54,
-      child: Material(
-        color: Colors.transparent,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(6),
-          side: BorderSide(color: cs.onSurface.withValues(alpha: 0.30)),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: () {
-            HapticFeedback.selectionClick();
-            onTap();
-          },
-          child: Center(
-            child: Text(
-              label.toUpperCase(),
-              style: AppTypography.button(size: 14, color: cs.onSurface),
-            ),
           ),
         ),
       ),
     );
   }
+
+  Widget _legal(BuildContext context, String label, String url) => Semantics(
+        link: true,
+        child: InkWell(
+          onTap: () => openExternalUrl(context, url),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(
+                minHeight: FbSize.tap, minWidth: FbSize.tap),
+            child: Center(
+                widthFactor: 1, heightFactor: 1, child: FbLabel(label)),
+          ),
+        ),
+      );
 }
