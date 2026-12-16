@@ -1,18 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:permission_handler/permission_handler.dart';
 
-import '../../core/theme/app_theme.dart';
 import '../../core/theme/theme_mode_controller.dart';
-import '../widgets/glass.dart';
+import '../widgets/fb/fb.dart';
 import 'onboarding_controller.dart';
 
-/// First-run flow, built to the auth-landing quality bar: a swipeable three-step
-/// journey — Welcome (hero) → Choose Theme → Permissions — with a persistent
-/// bottom bar (animated dots + a primary CTA whose label adapts per step).
+/// First-run flow: three swipeable steps (welcome, look, permissions).
 class OnboardingScreen extends ConsumerStatefulWidget {
   const OnboardingScreen({super.key});
 
@@ -71,89 +67,44 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final ColorScheme cs = Theme.of(context).colorScheme;
-
-    return Scaffold(
-      backgroundColor: Colors.transparent,
-      body: SafeArea(
-        child: Column(
-          children: <Widget>[
-            // Top bar: back (after page 0) + Skip.
-            SizedBox(
-              height: 48,
-              child: Row(
-                children: <Widget>[
-                  if (_page > 0)
-                    IconButton(
-                      onPressed: _back,
-                      icon: const Icon(Icons.arrow_back_ios_new, size: 18),
-                    )
-                  else
-                    const SizedBox(width: 8),
-                  const Spacer(),
-                  TextButton(
-                    onPressed: _finish,
-                    child: Text('Skip',
-                        style: AppTypography.button(
-                            size: 13, color: cs.onSurfaceVariant)),
-                  ),
-                ],
-              ),
-            ),
-            Expanded(
-              child: PageView(
-                controller: _controller,
-                onPageChanged: (int i) => setState(() => _page = i),
-                children: <Widget>[
-                  _WelcomePage(),
-                  _ThemePage(),
-                  _PermissionsPage(),
-                ],
-              ),
-            ),
-            _bottomBar(cs),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _bottomBar(ColorScheme cs) {
     final bool isLast = _page == _lastPage;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(24, 8, 24, 20),
+    return FbScreen(
       child: Column(
         children: <Widget>[
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: List<Widget>.generate(_lastPage + 1, (int i) {
-              final bool active = i == _page;
-              return AnimatedContainer(
-                duration: const Duration(milliseconds: 250),
-                margin: const EdgeInsets.symmetric(horizontal: 4),
-                width: active ? 24 : 8,
-                height: 8,
-                decoration: BoxDecoration(
-                  color: active
-                      ? FitBoxColors.red
-                      : cs.onSurface.withValues(alpha: 0.2),
-                  borderRadius: BorderRadius.circular(4),
-                ),
-              );
-            }),
+          FbHeader(
+            onBack: _page > 0 ? _back : null,
+            actions: <Widget>[
+              FbLabel('0${_page + 1} / 03'),
+              const SizedBox(width: FbSpace.s),
+              FbLink('Skip', onTap: _finish),
+            ],
           ),
-          const SizedBox(height: 18),
-          GlowButton(
-            label: switch (_page) {
-              0 => 'Get Started',
-              1 => 'Continue',
-              _ => 'Allow & Continue',
-            },
-            icon: isLast ? Icons.check_rounded : Icons.arrow_forward,
-            loading: _requesting,
-            onPressed: _requesting
-                ? null
-                : (isLast ? _requestPermissionsAndFinish : _next),
+          Expanded(
+            child: PageView(
+              controller: _controller,
+              onPageChanged: (int i) => setState(() => _page = i),
+              children: const <Widget>[
+                _WelcomePage(),
+                _ThemePage(),
+                _PermissionsPage(),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+                FbSpace.page, FbSpace.s, FbSpace.page, 28),
+            child: FbButton(
+              style: FbButtonStyle.ink,
+              label: switch (_page) {
+                0 => 'Get started',
+                1 => 'Continue',
+                _ => 'Allow and continue',
+              },
+              loading: _requesting,
+              onPressed: _requesting
+                  ? null
+                  : (isLast ? _requestPermissionsAndFinish : _next),
+            ),
           ),
         ],
       ),
@@ -161,66 +112,49 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   }
 }
 
-/// Step 1 — a full hero image with a smooth blend into a headline (same visual
-/// language as the auth landing).
+const EdgeInsets _pagePadding =
+    EdgeInsets.fromLTRB(FbSpace.page, FbSpace.s, FbSpace.page, FbSpace.s);
+
+/// Step 1: the photo and the pitch.
 class _WelcomePage extends StatelessWidget {
+  const _WelcomePage();
+
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(24, 4, 24, 8),
+    return SingleChildScrollView(
+      padding: _pagePadding,
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          const LogoBadge(width: 118, glow: false),
-          const SizedBox(height: 18),
-          Expanded(
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(26),
-              child: Stack(
-                fit: StackFit.expand,
-                children: <Widget>[
-                  Image.asset('assets/hero/onboard1.png',
-                      fit: BoxFit.cover, cacheWidth: 1080),
-                  const DecoratedBox(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: <Color>[
-                          Color(0x22000000),
-                          Color(0x00000000),
-                          Color(0x99000000),
-                          Color(0xE6000000),
-                        ],
-                        stops: <double>[0.0, 0.4, 0.78, 1.0],
-                      ),
-                    ),
+          const FbPhoto(
+            'assets/hero/onboard1.png',
+            height: 340,
+            overlays: <Widget>[
+              Positioned(
+                right: 14,
+                bottom: 14,
+                child: ExcludeSemantics(
+                  child: FbSpinBadge(
+                    text: 'RUN · CLAIM · EARN · REPEAT · ',
+                    size: 104,
+                    spin: false,
+                    color: FbColors.ink,
+                    background: FbColors.lime,
+                    child: FbIcon(FbIcons.arrowRight,
+                        size: 26, color: FbColors.ink),
                   ),
-                  Positioned(
-                    left: 22,
-                    right: 22,
-                    bottom: 26,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: <Widget>[
-                        Text(
-                          'WELCOME TO\nFITBOX SPORTS',
-                          style: AppTypography.heading(size: 27, color: Colors.white)
-                              .copyWith(height: 1.05),
-                        ),
-                        const SizedBox(height: 10),
-                        Text(
-                          'Run, capture your city and earn rewards — '
-                          'your fitness, turned into a game.',
-                          style: AppTypography.body(size: 14, color: Colors.white)
-                              .copyWith(color: Colors.white.withValues(alpha: 0.85)),
-                        ),
-                      ],
-                    ),
-                  ).animate().fadeIn(duration: 500.ms).slideY(begin: 0.2, end: 0),
-                ],
+                ),
               ),
-            ),
+            ],
+          ),
+          const SizedBox(height: FbSpace.l),
+          FbFitText('Run the city.\nKeep what\nyou claim.',
+              style: FbText.headline(46, color: context.fb.text)),
+          const SizedBox(height: FbSpace.l),
+          Text(
+            'Run, capture your city and earn rewards. '
+            'Your fitness, turned into a game.',
+            style: FbText.body(size: 16, color: context.fb.muted),
           ),
         ],
       ),
@@ -228,8 +162,10 @@ class _WelcomePage extends StatelessWidget {
   }
 }
 
-/// Step 2 — theme preference, applied live as the user taps.
+/// Step 2: theme preference, applied as the user taps.
 class _ThemePage extends ConsumerWidget {
+  const _ThemePage();
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final ThemeMode mode = ref.watch(themeModeProvider);
@@ -239,126 +175,151 @@ class _ThemePage extends ConsumerWidget {
       ref.read(themeModeProvider.notifier).set(m);
     }
 
-    return Column(
-      children: <Widget>[
-        const _HeroHeader(
-          image: 'assets/hero/onboard2.png',
-          headline: 'THEME\nPREFERENCE',
-          subtitle: 'Pick how FitBox looks. Change it anytime in Settings.',
-          height: 250,
-        ),
-        Expanded(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(24, 22, 24, 8),
-            child: Column(
+    return SingleChildScrollView(
+      padding: _pagePadding,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          const FbHeadline(
+            'How should\nFitBox look?',
+            body: 'Pick a look. You can change it anytime in Settings.',
+          ),
+          const SizedBox(height: FbSpace.xl),
+          IntrinsicHeight(
+            child: Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
-                Row(
-                  children: <Widget>[
-                    Expanded(
-                      child: _ThemeCard(
-                        label: 'Dark',
-                        icon: Icons.dark_mode_rounded,
-                        selected: mode == ThemeMode.dark,
-                        onTap: () => pick(ThemeMode.dark),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: _ThemeCard(
-                        label: 'Light',
-                        icon: Icons.light_mode_rounded,
-                        selected: mode == ThemeMode.light,
-                        onTap: () => pick(ThemeMode.light),
-                      ),
-                    ),
-                  ],
+                Expanded(
+                  child: _ThemeCard(
+                    label: 'Dark',
+                    icon: FbIcons.moon,
+                    palette: FbPalette.dark,
+                    selected: mode == ThemeMode.dark,
+                    onTap: () => pick(ThemeMode.dark),
+                  ),
                 ),
-                const SizedBox(height: 12),
-                _ThemeCard(
-                  label: 'Follow System',
-                  icon: Icons.brightness_auto_rounded,
-                  selected: mode == ThemeMode.system,
-                  onTap: () => pick(ThemeMode.system),
-                  wide: true,
+                const SizedBox(width: FbSpace.m),
+                Expanded(
+                  child: _ThemeCard(
+                    label: 'Light',
+                    icon: FbIcons.sun,
+                    palette: FbPalette.light,
+                    selected: mode == ThemeMode.light,
+                    onTap: () => pick(ThemeMode.light),
+                  ),
                 ),
               ],
             ),
           ),
-        ),
-      ],
+          const SizedBox(height: FbSpace.m),
+          FbCard(
+            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 4),
+            child: FbListRow(
+              title: 'Follow system',
+              subtitle: 'Match your phone\u2019s setting',
+              divider: false,
+              trailing: FbToggle(
+                label: 'Follow system',
+                value: mode == ThemeMode.system,
+                // Turning it off keeps whatever the phone is showing now.
+                onChanged: (bool on) => pick(on
+                    ? ThemeMode.system
+                    : MediaQuery.platformBrightnessOf(context) ==
+                            Brightness.dark
+                        ? ThemeMode.dark
+                        : ThemeMode.light),
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
 
+/// A miniature of one of the two looks, drawn in that look's own colours.
 class _ThemeCard extends StatelessWidget {
   const _ThemeCard({
     required this.label,
     required this.icon,
+    required this.palette,
     required this.selected,
     required this.onTap,
-    this.wide = false,
   });
 
   final String label;
-  final IconData icon;
+  final FbIcons icon;
+  final FbPalette palette;
   final bool selected;
   final VoidCallback onTap;
-  final bool wide;
 
   @override
   Widget build(BuildContext context) {
-    final ColorScheme cs = Theme.of(context).colorScheme;
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 200),
-      curve: Curves.easeOut,
+    final Color background = palette.isDark ? palette.bg : palette.card;
+
+    Widget bar(double width, Color color) => FractionallySizedBox(
+          widthFactor: width,
+          alignment: Alignment.centerLeft,
+          child: Container(
+            height: 8,
+            margin: const EdgeInsets.only(bottom: 7),
+            decoration: BoxDecoration(
+                color: color, borderRadius: BorderRadius.circular(4)),
+          ),
+        );
+
+    return Semantics(
+      button: true,
+      selected: selected,
       child: Material(
-        color: selected
-            ? FitBoxColors.red.withValues(alpha: 0.10)
-            : cs.onSurface.withValues(alpha: 0.04),
+        color: background,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(FbRadius.card),
           side: BorderSide(
-            color: selected
-                ? FitBoxColors.red
-                : cs.onSurface.withValues(alpha: 0.12),
-            width: selected ? 1.6 : 1,
+            color: selected ? context.fb.text : context.fb.line,
+            width: selected ? 2 : 1,
           ),
         ),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: onTap,
-          child: Padding(
-            padding: EdgeInsets.symmetric(vertical: wide ? 16 : 26, horizontal: 16),
-            child: wide
-                ? Row(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 230),
+            child: Padding(
+              padding: const EdgeInsets.all(18),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: <Widget>[
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: FbSize.tag),
+                    child: Row(
+                      children: <Widget>[
+                        FbIcon(icon, size: 22, color: palette.text),
+                        const Spacer(),
+                        if (selected)
+                          const Flexible(flex: 4, child: FbTag('✓ Picked')),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: FbSpace.xl),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: <Widget>[
-                      Icon(icon,
-                          color: selected ? FitBoxColors.red : cs.onSurface,
-                          size: 24),
-                      const SizedBox(width: 12),
-                      Text(label.toUpperCase(),
-                          style: AppTypography.label(
-                              size: 13,
-                              color: selected ? FitBoxColors.red : cs.onSurface)),
-                      const Spacer(),
-                      if (selected)
-                        const Icon(Icons.check_circle_rounded,
-                            color: FitBoxColors.red, size: 22),
-                    ],
-                  )
-                : Column(
-                    children: <Widget>[
-                      Icon(icon,
-                          color: selected ? FitBoxColors.red : cs.onSurface,
-                          size: 34),
-                      const SizedBox(height: 14),
-                      Text(label.toUpperCase(),
-                          style: AppTypography.label(
-                              size: 13,
-                              color: selected ? FitBoxColors.red : cs.onSurface)),
+                      bar(0.7, palette.isDark ? FbColors.lime : palette.text),
+                      bar(0.9, palette.text.withValues(alpha: 0.25)),
+                      bar(0.55, palette.text.withValues(alpha: 0.25)),
+                      const SizedBox(height: FbSpace.xs),
+                      Text(label,
+                          style: FbText.body(
+                              size: 20,
+                              weight: FontWeight.w600,
+                              color: palette.text)),
                     ],
                   ),
+                ],
+              ),
+            ),
           ),
         ),
       ),
@@ -366,113 +327,43 @@ class _ThemeCard extends StatelessWidget {
   }
 }
 
-/// Step 3 — the permissions we rely on, explained before the OS prompt.
+/// Step 3: what each permission is for, shown before the system prompts.
 class _PermissionsPage extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      children: <Widget>[
-        const _HeroHeader(
-          image: 'assets/hero/onboard3.png',
-          headline: 'STAY IN\nTHE FLOW',
-          subtitle: 'A couple of permissions keep your runs tracked. '
-              'You are always in control.',
-          height: 250,
-        ),
-        Expanded(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(24, 22, 24, 8),
-            child: Column(
-              children: const <Widget>[
-                _PermRow(
-                  icon: Icons.directions_run_rounded,
-                  title: 'Motion & Fitness',
-                  body: 'Count your steps, distance and pace during a run.',
-                ),
-                SizedBox(height: 16),
-                _PermRow(
-                  icon: Icons.notifications_active_rounded,
-                  title: 'Notifications',
-                  body: 'Live run updates, dares and reward alerts.',
-                ),
-                SizedBox(height: 16),
-                _PermRow(
-                  icon: Icons.place_rounded,
-                  title: 'Location',
-                  body: 'Map your run route and capture territory as you move.',
-                ),
-              ],
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-/// Shared rounded hero image with a gradient blend and an overlaid Oswald
-/// headline + subtitle — the visual language used across onboarding & auth.
-class _HeroHeader extends StatelessWidget {
-  const _HeroHeader({
-    required this.image,
-    required this.headline,
-    required this.subtitle,
-    this.height = 250,
-  });
-
-  final String image;
-  final String headline;
-  final String subtitle;
-  final double height;
+  const _PermissionsPage();
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 2, 16, 0),
-      child: SizedBox(
-        height: height,
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(24),
-          child: Stack(
-            fit: StackFit.expand,
-            children: <Widget>[
-              Image.asset(image, fit: BoxFit.cover, cacheWidth: 1080),
-              const DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: <Color>[
-                      Color(0x11000000),
-                      Color(0x00000000),
-                      Color(0x99000000),
-                      Color(0xE0000000),
-                    ],
-                    stops: <double>[0.0, 0.35, 0.75, 1.0],
-                  ),
-                ),
-              ),
-              Positioned(
-                left: 20,
-                right: 20,
-                bottom: 20,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: <Widget>[
-                    Text(headline,
-                        style: AppTypography.heading(size: 27, color: Colors.white)
-                            .copyWith(height: 1.03)),
-                    const SizedBox(height: 6),
-                    Text(subtitle,
-                        style: AppTypography.body(size: 13, color: Colors.white)
-                            .copyWith(color: Colors.white.withValues(alpha: 0.82))),
-                  ],
-                ),
-              ).animate().fadeIn(duration: 450.ms).slideY(begin: 0.15, end: 0),
-            ],
+    return SingleChildScrollView(
+      padding: _pagePadding,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          const FbHeadline(
+            'Three quick\npermissions.',
+            body: 'They keep your runs tracked. You\u2019re always in control.',
           ),
-        ),
+          const SizedBox(height: FbSpace.xl),
+          Divider(height: 1, color: context.fb.line),
+          const _PermRow(
+            number: '01',
+            icon: FbIcons.runner,
+            title: 'Motion and fitness',
+            body: 'Count steps, distance and pace during a run.',
+          ),
+          const _PermRow(
+            number: '02',
+            icon: FbIcons.bell,
+            title: 'Notifications',
+            body: 'Live run updates and reward alerts.',
+          ),
+          const _PermRow(
+            number: '03',
+            icon: FbIcons.pin,
+            title: 'Location',
+            body: 'Map your route and capture territory, including while '
+                'a run is recording with the screen off.',
+          ),
+        ],
       ),
     );
   }
@@ -480,44 +371,52 @@ class _HeroHeader extends StatelessWidget {
 
 class _PermRow extends StatelessWidget {
   const _PermRow({
+    required this.number,
     required this.icon,
     required this.title,
     required this.body,
   });
 
-  final IconData icon;
+  final String number;
+  final FbIcons icon;
   final String title;
   final String body;
 
   @override
   Widget build(BuildContext context) {
-    final ColorScheme cs = Theme.of(context).colorScheme;
-    const Color accent = FitBoxColors.red;
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: <Widget>[
-        Container(
-          width: 46,
-          height: 46,
-          decoration: BoxDecoration(
-            color: accent.withValues(alpha: 0.12),
-            borderRadius: BorderRadius.circular(12),
+    final FbPalette p = context.fb;
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: FbSpace.l),
+      decoration:
+          BoxDecoration(border: Border(bottom: BorderSide(color: p.line))),
+      child: Row(
+        children: <Widget>[
+          FbLabel(number),
+          const SizedBox(width: 14),
+          Container(
+            width: 48,
+            height: 48,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: p.card,
+              shape: BoxShape.circle,
+              border: Border.all(color: p.line),
+            ),
+            child: FbIcon(icon, size: 22),
           ),
-          child: Icon(icon, color: accent, size: 24),
-        ),
-        const SizedBox(width: 14),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              Text(title, style: AppTypography.title(size: 16, color: cs.onSurface)),
-              const SizedBox(height: 2),
-              Text(body,
-                  style: AppTypography.body(size: 13, color: cs.onSurfaceVariant)),
-            ],
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(title,
+                    style: FbText.body(size: 17, weight: FontWeight.w600)),
+                Text(body, style: FbText.body(size: 14, color: p.muted)),
+              ],
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }
