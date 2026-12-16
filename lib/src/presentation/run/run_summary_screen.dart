@@ -68,7 +68,7 @@ class RunSummaryScreen extends ConsumerWidget {
     }
   }
 
-  /// The lime card: what happened to the land, then what was saved.
+  /// The red card: what happened to the land, then what was saved.
   Widget _claimCard(
     BuildContext context, {
     required String label,
@@ -76,17 +76,17 @@ class RunSummaryScreen extends ConsumerWidget {
   }) {
     final int steps = run?.steps ?? 0;
     return FbCard(
-      color: FbColors.lime,
+      color: FbColors.accent,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          FbLabel(label, color: FbColors.ink),
+          FbLabel(label, color: FbColors.onAccent),
           const SizedBox(height: FbSpace.xs),
           value,
           const SizedBox(height: FbSpace.s),
           Text(
               'Run saved · ${NumberFormat.decimalPattern().format(steps)} steps',
-              style: FbText.body(size: 14, color: FbColors.ink)),
+              style: FbText.body(size: 14, color: FbColors.onAccent)),
         ],
       ),
     );
@@ -100,7 +100,7 @@ class RunSummaryScreen extends ConsumerWidget {
           alignment: Alignment.centerLeft,
           child: Text(
             '+${sqm < 100000 ? '${NumberFormat.decimalPattern().format(sqm.round())} m²' : '${(sqm / 1e6).toStringAsFixed(2)} km²'}',
-            style: FbText.stat(44, color: FbColors.ink),
+            style: FbText.stat(44, color: FbColors.onAccent),
           ),
         ),
       );
@@ -112,7 +112,7 @@ class RunSummaryScreen extends ConsumerWidget {
         label: label,
         value: Text(message,
             style: FbText.body(
-                size: 17, weight: FontWeight.w600, color: FbColors.ink)),
+                size: 17, weight: FontWeight.w600, color: FbColors.onAccent)),
       );
 
   /// Resolves the in-flight upload into the right card.

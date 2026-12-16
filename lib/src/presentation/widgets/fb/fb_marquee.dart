@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/theme/tokens.dart';
 
-/// Lime ticker that scrolls its items in an endless loop. It holds still when
+/// Red ticker that scrolls its items in an endless loop. It holds still when
 /// the system asks for reduced motion.
 class FbMarquee extends StatefulWidget {
   const FbMarquee({super.key, required this.items});
@@ -38,7 +38,7 @@ class _FbMarqueeState extends State<FbMarquee>
   @override
   Widget build(BuildContext context) {
     if (widget.items.isEmpty) return const SizedBox.shrink();
-    final TextStyle style = FbText.label(size: 12, color: FbColors.ink);
+    final TextStyle style = FbText.label(size: 12, color: FbColors.onAccent);
     final TextScaler scaler = MediaQuery.textScalerOf(context);
     final String run = '${widget.items.join(' · ').toUpperCase()} · ';
     const double gap = 28;
@@ -59,7 +59,7 @@ class _FbMarqueeState extends State<FbMarquee>
       child: RepaintBoundary(
         child: Container(
           height: height < 36 ? 36 : height,
-          color: FbColors.lime,
+          color: FbColors.accent,
           child: LayoutBuilder(
             builder: (BuildContext context, BoxConstraints box) {
               // Enough copies to stay full while one scrolls off.

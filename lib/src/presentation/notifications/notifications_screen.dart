@@ -88,9 +88,9 @@ class _NoteRow extends StatelessWidget {
     final FbPalette p = context.fb;
     final (FbIcons icon, Color color) = switch (note.type) {
       'territory' => (FbIcons.territory, p.lilacText),
-      'season' => (FbIcons.trophy, p.limeText),
+      'season' => (FbIcons.trophy, FbColors.accent),
       'challenge' => (FbIcons.flag, p.text),
-      'wallet' => (FbIcons.bag, p.limeText),
+      'wallet' => (FbIcons.bag, FbColors.accent),
       _ => (FbIcons.bell, p.text),
     };
     return MergeSemantics(
@@ -129,7 +129,7 @@ class _NoteRow extends StatelessWidget {
                             margin:
                                 const EdgeInsets.only(top: 7, right: 8),
                             decoration: const BoxDecoration(
-                                color: FbColors.lime, shape: BoxShape.circle),
+                                color: FbColors.accent, shape: BoxShape.circle),
                           ),
                         ),
                       Expanded(

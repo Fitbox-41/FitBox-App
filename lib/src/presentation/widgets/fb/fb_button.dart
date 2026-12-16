@@ -5,7 +5,7 @@ import 'fb_icon.dart';
 
 enum FbButtonStyle {
   /// The primary action.
-  lime,
+  primary,
 
   /// Inverse of the page: ink on light screens, bone on dark ones.
   ink,
@@ -20,7 +20,7 @@ class FbButton extends StatelessWidget {
     super.key,
     required this.label,
     required this.onPressed,
-    this.style = FbButtonStyle.lime,
+    this.style = FbButtonStyle.primary,
     this.icon = FbIcons.arrowRight,
     this.loading = false,
   });
@@ -37,8 +37,8 @@ class FbButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final FbPalette p = context.fb;
     final (Color bg, Color fg, Color circle, Color arrow) = switch (style) {
-      FbButtonStyle.lime => (FbColors.lime, FbColors.ink, FbColors.ink, FbColors.lime),
-      FbButtonStyle.ink => (p.text, p.bg, FbColors.lime, FbColors.ink),
+      FbButtonStyle.primary => (FbColors.accent, FbColors.onAccent, FbColors.ink, FbColors.bone),
+      FbButtonStyle.ink => (p.text, p.bg, FbColors.accent, FbColors.onAccent),
       FbButtonStyle.ghost => (p.bg, p.text, p.card, p.text),
     };
     final bool enabled = onPressed != null && !loading;

@@ -9,7 +9,10 @@ class FbColors {
   static const Color bone = Color(0xFFECEAE4);
 
   // Accents.
-  static const Color lime = Color(0xFFCCFF3D); // primary action, own land
+  static const Color accent = Color(0xFF981F1F); // primary action, own land
+
+  /// Text and icons on [accent].
+  static const Color onAccent = bone;
   static const Color lilac = Color(0xFFB9A7FF); // rivals
   static const Color coral = Color(0xFFFF7A59); // debit and delete only
 
@@ -61,9 +64,8 @@ class FbPalette extends ThemeExtension<FbPalette> {
 
   bool get isDark => brightness == Brightness.dark;
 
-  /// Lime and lilac are unreadable as text or thin icons on the light surfaces,
-  /// so those fall back to the text colour there.
-  Color get limeText => isDark ? FbColors.lime : text;
+  /// Lilac is unreadable as text or thin icons on the light surfaces, so it
+  /// falls back to the text colour there.
   Color get lilacText => isDark ? FbColors.lilac : text;
 
   static const FbPalette dark = FbPalette(
@@ -76,7 +78,7 @@ class FbPalette extends ThemeExtension<FbPalette> {
     raised: Color(0xFF1E1E1E),
     sheet: Color(0xFF161616),
     idle: Color(0xFF3A3A3A),
-    ownRow: Color(0xFF1A1F0C),
+    ownRow: Color(0xFF241313),
     danger: FbColors.coral,
     grainOpacity: 0.13,
   );
@@ -91,7 +93,7 @@ class FbPalette extends ThemeExtension<FbPalette> {
     raised: Color(0xFFF7F6F2),
     sheet: Color(0xFFF7F6F2),
     idle: Color(0xFFB9B6AD),
-    ownRow: Color(0xFFEFF7D5),
+    ownRow: Color(0xFFF4E2DF),
     danger: FbColors.coralOnLight,
     grainOpacity: 0.09,
   );

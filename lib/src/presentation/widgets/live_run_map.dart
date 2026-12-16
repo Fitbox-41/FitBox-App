@@ -9,7 +9,7 @@ import '../../core/theme/tokens.dart';
 import '../../data/models/geo_point.dart';
 import '../../data/models/territory.dart';
 
-/// The app's Google Map surface: always the dark style, the run route in lime,
+/// The app's Google Map surface: always the dark style, the run route in red,
 /// the user's location, and either follows the runner live or fits the whole
 /// route. Single map widget so a later swap (e.g. Mapbox) is one file.
 class LiveRunMap extends StatefulWidget {
@@ -33,7 +33,7 @@ class LiveRunMap extends StatefulWidget {
   /// Keeps Google's logo and controls clear of anything floating on the map.
   final EdgeInsets padding;
 
-  /// Shared territories to draw as filled polygons (yours lime, others lilac).
+  /// Shared territories to draw as filled polygons (yours red, others lilac).
   final List<TerritoryArea> territories;
   final String? currentUserId;
 
@@ -71,7 +71,7 @@ class _LiveRunMapState extends State<LiveRunMap>
     final Set<Polygon> out = <Polygon>{};
     for (final TerritoryArea t in widget.territories) {
       final bool mine = t.userId == widget.currentUserId;
-      final Color base = mine ? FbColors.lime : FbColors.lilac;
+      final Color base = mine ? FbColors.accent : FbColors.lilac;
       for (int i = 0; i < t.polygons.length; i++) {
         final TerritoryPolygon p = t.polygons[i];
         if (p.outer.length < 3) continue;
@@ -258,7 +258,7 @@ class _LiveRunMapState extends State<LiveRunMap>
               Polyline(
                 polylineId: const PolylineId('route'),
                 points: pts,
-                color: FbColors.lime,
+                color: FbColors.accent,
                 width: 4,
                 startCap: Cap.roundCap,
                 endCap: Cap.roundCap,

@@ -252,7 +252,7 @@ class _SnapshotMapState extends State<_SnapshotMap> {
         Polyline(
           polylineId: const PolylineId('r'),
           points: pts,
-          color: FbColors.lime,
+          color: FbColors.accent,
           width: 4,
           startCap: Cap.roundCap,
           endCap: Cap.roundCap,
@@ -358,7 +358,7 @@ class _ShareCard extends StatelessWidget {
   Widget _statCard() => Container(
         padding: const EdgeInsets.all(18),
         decoration: BoxDecoration(
-          color: FbColors.lime,
+          color: FbColors.accent,
           borderRadius: BorderRadius.circular(FbRadius.row),
         ),
         child: Column(
@@ -370,10 +370,10 @@ class _ShareCard extends StatelessWidget {
                     style: FbText.body(
                         size: 18,
                         weight: FontWeight.w700,
-                        color: FbColors.ink)),
+                        color: FbColors.onAccent)),
                 const Spacer(),
                 Text(_date.toUpperCase(),
-                    style: FbText.label(color: FbColors.ink)),
+                    style: FbText.label(color: FbColors.onAccent)),
               ],
             ),
             const SizedBox(height: FbSpace.s),
@@ -381,7 +381,7 @@ class _ShareCard extends StatelessWidget {
               fit: BoxFit.scaleDown,
               alignment: Alignment.centerLeft,
               child: Text('$_km km',
-                  style: FbText.stat(52, color: FbColors.ink)),
+                  style: FbText.stat(52, color: FbColors.onAccent)),
             ),
             const SizedBox(height: FbSpace.m),
             Row(
@@ -398,19 +398,19 @@ class _ShareCard extends StatelessWidget {
   Widget _stat(String label, String value) => Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          Text(label.toUpperCase(), style: FbText.label(color: FbColors.ink)),
-          Text(value, style: FbText.stat(18, color: FbColors.ink)),
+          Text(label.toUpperCase(), style: FbText.label(color: FbColors.onAccent)),
+          Text(value, style: FbText.stat(18, color: FbColors.onAccent)),
         ],
       );
 }
 
-/// Draws the run route, normalized and aspect-correct, as a lime line.
+/// Draws the run route, normalized and aspect-correct, as a red line.
 class _RoutePainter extends CustomPainter {
   _RoutePainter(this.route, {this.stroke = 5});
 
   final List<GeoPoint> route;
   final double stroke;
-  static const Color color = FbColors.lime;
+  static const Color color = FbColors.accent;
 
   @override
   void paint(Canvas canvas, Size size) {

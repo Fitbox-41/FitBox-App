@@ -114,7 +114,7 @@ class _Podium extends StatelessWidget {
             name: entry.name,
             photoUrl: entry.photoUrl,
             size: first ? 52 : 44,
-            color: entry.me || first ? FbColors.lime : FbColors.lilac,
+            color: entry.me || first ? FbColors.accent : FbColors.lilac,
           ),
           const SizedBox(height: FbSpace.s),
           Text(entry.me ? '${entry.name} (you)' : entry.name,
@@ -129,14 +129,14 @@ class _Podium extends StatelessWidget {
             alignment: Alignment.topCenter,
             padding: const EdgeInsets.only(top: FbSpace.m),
             decoration: BoxDecoration(
-              color: first ? FbColors.lime : p.card,
+              color: first ? FbColors.accent : p.card,
               borderRadius: const BorderRadius.vertical(
                   top: Radius.circular(FbRadius.row)),
-              border: Border.all(color: first ? FbColors.lime : p.line),
+              border: Border.all(color: first ? FbColors.accent : p.line),
             ),
             child: Text('${entry.rank}',
                 style: FbText.stat(30,
-                    color: first ? FbColors.ink : p.text)),
+                    color: first ? FbColors.onAccent : p.text)),
           ),
         ],
       ),
@@ -162,7 +162,7 @@ class _Row extends StatelessWidget {
           color: entry.me ? p.ownRow : p.card,
           borderRadius: BorderRadius.circular(FbRadius.row),
           border: Border.all(
-              color: entry.me ? FbColors.lime : p.line,
+              color: entry.me ? FbColors.accent : p.line,
               width: entry.me ? 1.5 : 1),
         ),
         child: Row(
@@ -173,7 +173,7 @@ class _Row extends StatelessWidget {
               name: entry.name,
               photoUrl: entry.photoUrl,
               size: 36,
-              color: entry.me ? FbColors.lime : FbColors.lilac,
+              color: entry.me ? FbColors.accent : FbColors.lilac,
             ),
             const SizedBox(width: FbSpace.m),
             Expanded(

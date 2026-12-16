@@ -82,7 +82,7 @@ class FbTicks extends StatelessWidget {
     required this.value,
     this.count = 24,
     this.height = 10,
-    this.color = FbColors.lime,
+    this.color = FbColors.accent,
     this.trackColor,
   });
 

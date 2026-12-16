@@ -221,15 +221,15 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
                 padding:
                     const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                 decoration: ShapeDecoration(
-                  color: on ? FbColors.lime : p.card,
+                  color: on ? FbColors.accent : p.card,
                   shape: StadiumBorder(
-                      side: BorderSide(color: on ? FbColors.lime : p.line)),
+                      side: BorderSide(color: on ? FbColors.accent : p.line)),
                 ),
                 child: Text(label,
                     style: FbText.body(
                         size: 14,
                         weight: FontWeight.w600,
-                        color: on ? FbColors.ink : p.text)),
+                        color: on ? FbColors.onAccent : p.text)),
               ),
             ),
           ),
@@ -300,7 +300,7 @@ class _WeekChart extends StatelessWidget {
                                 color: km[i] <= 0
                                     ? p.line
                                     : i == days.length - 1
-                                        ? FbColors.lime
+                                        ? FbColors.accent
                                         : p.idle,
                                 borderRadius: BorderRadius.circular(6),
                               ),

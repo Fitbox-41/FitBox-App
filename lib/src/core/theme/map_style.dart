@@ -1,4 +1,4 @@
-/// Google Maps style: near-black land, faint roads and labels, so lime and
+/// Google Maps style: near-black land, faint roads and labels, so red and
 /// lilac stand out.
 const String fbMapStyle = '''
 [

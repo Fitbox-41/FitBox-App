@@ -126,7 +126,7 @@ class HomeScreen extends ConsumerWidget {
                               Expanded(
                                 child: _NavCard(
                                   icon: FbIcons.bag,
-                                  iconColor: context.fb.limeText,
+                                  iconColor: FbColors.accent,
                                   title: 'FitBox Shop',
                                   subtitle: (points ?? 0) > 0
                                       ? 'Spend $points points'

@@ -5,7 +5,7 @@ import 'fb_button.dart';
 import 'fb_icon.dart';
 import 'fb_tag.dart';
 
-/// The lime dot and "fitbox".
+/// The red dot and "fitbox".
 class FbWordmark extends StatelessWidget {
   const FbWordmark({super.key, this.size = 22, this.color});
 
@@ -24,7 +24,7 @@ class FbWordmark extends StatelessWidget {
               height: size * 0.95,
               alignment: Alignment.center,
               decoration: const BoxDecoration(
-                  color: FbColors.lime, shape: BoxShape.circle),
+                  color: FbColors.accent, shape: BoxShape.circle),
               child: Container(
                 width: size * 0.36,
                 height: size * 0.36,
@@ -55,6 +55,7 @@ class FbHeader extends StatelessWidget {
     super.key,
     this.onBack,
     this.title,
+    this.leading,
     this.actions = const <Widget>[],
   });
 
@@ -64,6 +65,9 @@ class FbHeader extends StatelessWidget {
   /// Small label beside the back button.
   final String? title;
   final List<Widget> actions;
+
+  /// Replaces the wordmark when there is no back button.
+  final Widget? leading;
 
   @override
   Widget build(BuildContext context) => Padding(
@@ -77,10 +81,11 @@ class FbHeader extends StatelessWidget {
                 FbIconButton(
                     icon: FbIcons.arrowLeft, label: 'Back', onPressed: onBack)
               else
-                const Padding(
-                  padding: EdgeInsets.only(left: 2),
-                  child: FbWordmark(),
-                ),
+                leading ??
+                    const Padding(
+                      padding: EdgeInsets.only(left: 2),
+                      child: FbWordmark(),
+                    ),
               const SizedBox(width: FbSpace.s),
               Expanded(
                 child: title == null

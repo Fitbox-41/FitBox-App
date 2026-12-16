@@ -64,13 +64,13 @@ class _AppShellState extends ConsumerState<AppShell> {
               selectedIndex: index,
               onDestinationSelected: _onTap,
               labelType: NavigationRailLabelType.all,
-              indicatorColor: FbColors.lime,
+              indicatorColor: FbColors.accent,
               destinations: <NavigationRailDestination>[
                 for (final FbDockItem t in _tabs)
                   NavigationRailDestination(
                     icon: FbIcon(t.icon, size: 22, color: p.muted),
                     selectedIcon:
-                        FbIcon(t.icon, size: 22, color: FbColors.ink),
+                        FbIcon(t.icon, size: 22, color: FbColors.onAccent),
                     label: Text(t.label),
                   ),
               ],

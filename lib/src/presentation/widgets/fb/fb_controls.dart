@@ -40,14 +40,14 @@ class FbToggle extends StatelessWidget {
               alignment:
                   value ? Alignment.centerRight : Alignment.centerLeft,
               decoration: BoxDecoration(
-                color: value ? FbColors.lime : p.line,
+                color: value ? FbColors.accent : p.line,
                 borderRadius: BorderRadius.circular(15),
               ),
               child: Container(
                 width: 24,
                 height: 24,
                 decoration: BoxDecoration(
-                  color: value ? FbColors.ink : p.muted,
+                  color: value ? FbColors.onAccent : p.muted,
                   shape: BoxShape.circle,
                 ),
               ),
@@ -66,7 +66,7 @@ class FbSegmented<T> extends StatelessWidget {
     required this.options,
     required this.selected,
     required this.onChanged,
-    this.activeColor = FbColors.lime,
+    this.activeColor = FbColors.accent,
   });
 
   /// Value to label, in display order.
@@ -112,7 +112,9 @@ class FbSegmented<T> extends StatelessWidget {
                                 size: 14,
                                 weight: FontWeight.w600,
                                 color: o.key == selected
-                                    ? FbColors.ink
+                                    ? (activeColor == FbColors.accent
+                                        ? FbColors.onAccent
+                                        : FbColors.ink)
                                     : p.muted,
                               ),
                             ),

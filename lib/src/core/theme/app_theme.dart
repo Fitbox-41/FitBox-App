@@ -23,10 +23,8 @@ class AppTheme {
       );
 
   static ThemeData _build(FbPalette p) {
-    // Lime can't be read as text on the light surfaces, so the Material accent
-    // (text buttons, cursors, spinners) is ink there.
-    final Color accent = p.isDark ? FbColors.lime : FbColors.ink;
-    final Color onAccent = p.isDark ? FbColors.ink : FbColors.bone;
+    const Color accent = FbColors.accent;
+    const Color onAccent = FbColors.onAccent;
     final ColorScheme scheme = ColorScheme(
       brightness: p.brightness,
       primary: accent,
@@ -107,8 +105,8 @@ class AppTheme {
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          backgroundColor: FbColors.lime,
-          foregroundColor: FbColors.ink,
+          backgroundColor: FbColors.accent,
+          foregroundColor: FbColors.onAccent,
           minimumSize: const Size(FbSize.tap, FbSize.button),
           shape: const StadiumBorder(),
           textStyle: FbText.body(size: 17, weight: FontWeight.w600),

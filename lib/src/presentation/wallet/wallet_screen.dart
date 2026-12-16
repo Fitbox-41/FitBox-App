@@ -51,7 +51,7 @@ class WalletScreen extends ConsumerWidget {
               spacing: FbSpace.s,
               children: <Widget>[
                 FbTag('Credit',
-                    style: FbTagStyle.outline, dot: FbColors.lime),
+                    style: FbTagStyle.outline, dot: FbColors.accent),
                 FbTag('Debit',
                     style: FbTagStyle.outline, dot: FbColors.coral),
               ],
@@ -90,7 +90,7 @@ class _BalanceCard extends ConsumerWidget {
             ? null
             : points * config.pointValueInr;
     return FbCard(
-      color: FbColors.lime,
+      color: FbColors.accent,
       radius: FbRadius.media,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -98,7 +98,7 @@ class _BalanceCard extends ConsumerWidget {
           Row(
             children: <Widget>[
               const Expanded(
-                  child: FbLabel('Points balance', color: FbColors.ink)),
+                  child: FbLabel('Points balance', color: FbColors.onAccent)),
               if (rupees != null)
                 FbTag(
                     '= ₹${rupees.toStringAsFixed(rupees == rupees.roundToDouble() ? 0 : 2)}',
@@ -114,9 +114,9 @@ class _BalanceCard extends ConsumerWidget {
               textBaseline: TextBaseline.alphabetic,
               children: <Widget>[
                 Text(NumberFormat.decimalPattern().format(points),
-                    style: FbText.stat(96, color: FbColors.ink)),
+                    style: FbText.stat(96, color: FbColors.onAccent)),
                 const SizedBox(width: FbSpace.s),
-                Text('pts', style: FbText.stat(28, color: FbColors.ink)),
+                Text('pts', style: FbText.stat(28, color: FbColors.onAccent)),
               ],
             ),
           ),
@@ -125,7 +125,7 @@ class _BalanceCard extends ConsumerWidget {
           // pays, and the weekly contest pays the best on top.
           Text(
               'Earn points on every run. Claim the most ground to win the week.',
-              style: FbText.body(size: 14, color: FbColors.ink)),
+              style: FbText.body(size: 14, color: FbColors.onAccent)),
         ],
       ),
     );
@@ -146,11 +146,11 @@ class _TxRow extends StatelessWidget {
         height: 44,
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: tx.isCredit ? FbColors.lime : FbColors.coral,
+          color: tx.isCredit ? FbColors.accent : FbColors.coral,
           shape: BoxShape.circle,
         ),
         child: FbIcon(tx.isCredit ? FbIcons.arrowDown : FbIcons.arrowUp,
-            color: FbColors.ink),
+            color: tx.isCredit ? FbColors.onAccent : FbColors.ink),
       ),
       title: tx.description.isEmpty ? 'Transaction' : tx.description,
       subtitle: DateFormat('d MMM, h:mm a').format(tx.date),

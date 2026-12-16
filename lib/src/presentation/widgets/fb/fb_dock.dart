@@ -11,7 +11,7 @@ class FbDockItem {
   final String label;
 }
 
-/// Floating tab bar. The active tab is a lime pill with its label.
+/// Floating tab bar. The active tab is a red pill with its label.
 class FbDock extends StatelessWidget {
   const FbDock({
     super.key,
@@ -72,7 +72,7 @@ class FbDock extends StatelessWidget {
         child: Ink(
           height: FbSize.dockItem,
           decoration: ShapeDecoration(
-            color: active ? FbColors.lime : null,
+            color: active ? FbColors.accent : null,
             shape: const StadiumBorder(),
           ),
           child: active
@@ -83,13 +83,13 @@ class FbDock extends StatelessWidget {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: <Widget>[
-                        FbIcon(item.icon, color: FbColors.ink),
+                        FbIcon(item.icon, color: FbColors.onAccent),
                         const SizedBox(width: FbSpace.s),
                         Text(item.label,
                             style: FbText.body(
                                 size: 14,
                                 weight: FontWeight.w600,
-                                color: FbColors.ink)),
+                                color: FbColors.onAccent)),
                       ],
                     ),
                   ),

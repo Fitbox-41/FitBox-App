@@ -167,7 +167,7 @@ class _RecordRunScreenState extends ConsumerState<RecordRunScreen>
               children: <Widget>[
                 FbTag(
                   paused ? 'Paused' : 'Recording',
-                  dot: paused ? FbColors.lilac : FbColors.ink,
+                  dot: paused ? FbColors.lilac : FbColors.onAccent,
                 ),
                 const Spacer(),
                 FbIconButton(
@@ -205,7 +205,7 @@ class _RecordRunScreenState extends ConsumerState<RecordRunScreen>
                             s.route.isEmpty
                                 ? 'Run · waiting for GPS'
                                 : 'Run · GPS on',
-                            color: p.limeText,
+                            color: FbColors.accent,
                           ),
                         ],
                       ),
@@ -242,8 +242,8 @@ class _RecordRunScreenState extends ConsumerState<RecordRunScreen>
                             size: 76,
                             icon: FbIcons.stop,
                             label: 'Finish run',
-                            background: FbColors.lime,
-                            color: FbColors.ink,
+                            background: FbColors.accent,
+                            color: FbColors.onAccent,
                             onPressed: _stop,
                           ),
                         ],
@@ -279,7 +279,7 @@ class _Countdown extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.center,
             children: <Widget>[
               const Spacer(),
-              const FbLabel('Get ready', color: FbColors.lime),
+              const FbLabel('Get ready', color: FbColors.accent),
               Flexible(
                 flex: 6,
                 child: FittedBox(
@@ -287,7 +287,7 @@ class _Countdown extends StatelessWidget {
                   child: Semantics(
                     liveRegion: true,
                     child: Text('$count',
-                        style: FbText.stat(260, color: FbColors.lime)),
+                        style: FbText.stat(260, color: FbColors.accent)),
                   ),
                 ),
               ),

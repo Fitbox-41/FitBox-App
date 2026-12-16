@@ -9,14 +9,14 @@ class FbAvatar extends StatelessWidget {
     required this.name,
     this.photoUrl,
     this.size = 44,
-    this.color = FbColors.lime,
+    this.color = FbColors.accent,
   });
 
   final String name;
   final String? photoUrl;
   final double size;
 
-  /// Lime for the signed-in user, lilac for everyone else.
+  /// Red for the signed-in user, lilac for everyone else.
   final Color color;
 
   @override
@@ -33,7 +33,9 @@ class FbAvatar extends StatelessWidget {
         style: FbText.body(
             size: size * 0.42,
             weight: FontWeight.w600,
-            color: FbColors.ink),
+            color: color == FbColors.accent
+                ? FbColors.onAccent
+                : FbColors.ink),
       ),
     );
     return ClipOval(

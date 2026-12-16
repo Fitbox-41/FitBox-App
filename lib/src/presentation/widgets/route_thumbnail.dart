@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 import '../../data/models/geo_point.dart';
 import 'fb/fb.dart';
 
-/// The shape of a recorded route, drawn in lime on a dark tile. A run without
+/// The shape of a recorded route, drawn in red on a dark tile. A run without
 /// a GPS route shows the runner icon instead.
 class RouteThumbnail extends StatelessWidget {
   const RouteThumbnail({super.key, required this.route, this.size = 58});
@@ -26,7 +26,7 @@ class RouteThumbnail extends StatelessWidget {
           child: route.length < 2
               ? const Center(
                   child: FbIcon(FbIcons.runner,
-                      size: 22, color: FbColors.lime),
+                      size: 22, color: FbColors.accent),
                 )
               : CustomPaint(painter: _RoutePainter(route)),
         ),
@@ -71,7 +71,7 @@ class _RoutePainter extends CustomPainter {
     canvas.drawPath(
       path,
       Paint()
-        ..color = FbColors.lime
+        ..color = FbColors.accent
         ..style = PaintingStyle.stroke
         ..strokeWidth = 2.5
         ..strokeCap = StrokeCap.round

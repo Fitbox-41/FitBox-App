@@ -19,7 +19,7 @@ String _fmtArea(double sqm) {
 String _grouped(int v) => NumberFormat.decimalPattern().format(v);
 
 /// The shared Territory map — a full-screen live map showing every user's
-/// captured territory (yours lime, rivals lilac) plus your location. Run a loop
+/// captured territory (yours red, rivals lilac) plus your location. Run a loop
 /// to claim the area you enclose; overlaps are taken from whoever held them.
 class TerritoryScreen extends ConsumerWidget {
   const TerritoryScreen({super.key});
@@ -117,7 +117,7 @@ class TerritoryScreen extends ConsumerWidget {
                     spacing: FbSpace.s,
                     children: <Widget>[
                       FbTag('You',
-                          style: FbTagStyle.outline, dot: FbColors.lime),
+                          style: FbTagStyle.outline, dot: FbColors.accent),
                       FbTag('Rivals',
                           style: FbTagStyle.outline, dot: FbColors.lilac),
                     ],
@@ -189,7 +189,7 @@ class TerritoryScreen extends ConsumerWidget {
                                       alignment: Alignment.centerLeft,
                                       child: Text(_fmtArea(myArea),
                                           style: FbText.stat(48,
-                                              color: p.limeText)),
+                                              color: FbColors.accent)),
                                     ),
                                   ],
                                 ),
@@ -294,7 +294,7 @@ void _showOwners(
                   name: t.userName,
                   photoUrl: t.photoUrl,
                   size: 36,
-                  color: t.userId == myId ? FbColors.lime : FbColors.lilac,
+                  color: t.userId == myId ? FbColors.accent : FbColors.lilac,
                 ),
                 title: t.userId == myId ? '${t.userName} (you)' : t.userName,
                 subtitle: '${t.distanceKm.toStringAsFixed(1)} km · '
@@ -334,7 +334,7 @@ void _showOwner(BuildContext context, TerritoryArea t, {required bool isMine}) {
                     name: t.userName,
                     photoUrl: t.photoUrl,
                     size: 52,
-                    color: isMine ? FbColors.lime : FbColors.lilac,
+                    color: isMine ? FbColors.accent : FbColors.lilac,
                   ),
                   const SizedBox(width: 14),
                   Expanded(

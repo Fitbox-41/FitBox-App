@@ -138,10 +138,10 @@ class _WelcomePage extends StatelessWidget {
                     text: 'RUN · CLAIM · EARN · REPEAT · ',
                     size: 104,
                     spin: false,
-                    color: FbColors.ink,
-                    background: FbColors.lime,
+                    color: FbColors.onAccent,
+                    background: FbColors.accent,
                     child: FbIcon(FbIcons.arrowRight,
-                        size: 26, color: FbColors.ink),
+                        size: 26, color: FbColors.onAccent),
                   ),
                 ),
               ),
@@ -306,7 +306,7 @@ class _ThemeCard extends StatelessWidget {
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: <Widget>[
-                      bar(0.7, palette.isDark ? FbColors.lime : palette.text),
+                      bar(0.7, FbColors.accent),
                       bar(0.9, palette.text.withValues(alpha: 0.25)),
                       bar(0.55, palette.text.withValues(alpha: 0.25)),
                       const SizedBox(height: FbSpace.xs),

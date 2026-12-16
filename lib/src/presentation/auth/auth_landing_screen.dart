@@ -74,7 +74,16 @@ class _AuthLandingScreenState extends ConsumerState<AuthLandingScreen> {
           constraints: const BoxConstraints(maxWidth: 480),
           child: Column(
             children: <Widget>[
-              const FbHeader(),
+              // The grey-and-red logo: the silver one vanishes on a light page.
+              FbHeader(
+                leading: Semantics(
+                  label: 'FitBox Sports',
+                  image: true,
+                  // The file is square with wide margins, so cover crops them.
+                  child: Image.asset('assets/images/logo_on_light.png',
+                      width: 140, height: 56, fit: BoxFit.cover),
+                ),
+              ),
               Expanded(
                 child: SingleChildScrollView(
                   padding: const EdgeInsets.fromLTRB(

@@ -19,11 +19,11 @@ class FbLabel extends StatelessWidget {
       );
 }
 
-enum FbTagStyle { lime, lilac, ink, outline }
+enum FbTagStyle { accent, lilac, ink, outline }
 
 /// Small pill, at least 24 high.
 class FbTag extends StatelessWidget {
-  const FbTag(this.text, {super.key, this.style = FbTagStyle.lime, this.dot});
+  const FbTag(this.text, {super.key, this.style = FbTagStyle.accent, this.dot});
 
   final String text;
   final FbTagStyle style;
@@ -35,7 +35,7 @@ class FbTag extends StatelessWidget {
   Widget build(BuildContext context) {
     final FbPalette p = context.fb;
     final (Color bg, Color fg, Color border) = switch (style) {
-      FbTagStyle.lime => (FbColors.lime, FbColors.ink, FbColors.lime),
+      FbTagStyle.accent => (FbColors.accent, FbColors.onAccent, FbColors.accent),
       FbTagStyle.lilac => (FbColors.lilac, FbColors.ink, FbColors.lilac),
       FbTagStyle.ink => (FbColors.ink, FbColors.bone, FbColors.ink),
       FbTagStyle.outline => (p.card, p.text, p.line),

@@ -95,7 +95,7 @@ class ProfileScreen extends ConsumerWidget {
                   trailing: points == null
                       ? null
                       : Text('$points pts',
-                          style: FbText.label(size: 12, color: p.limeText)),
+                          style: FbText.label(size: 12, color: FbColors.accent)),
                 ),
                 row(FbIcons.pin, 'Map name & tag', '/map-identity'),
                 if (!guest)
