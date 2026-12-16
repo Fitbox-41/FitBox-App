@@ -1,13 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../core/theme/app_theme.dart';
 import '../../data/notifications_repository.dart';
 import '../auth/auth_controller.dart';
 import '../widgets/common.dart';
-import '../widgets/glass.dart';
+import '../widgets/fb/fb.dart';
 import '../widgets/guest_gate.dart';
-import '../widgets/motion.dart';
 
 /// The user's real notification history, written server-side whenever an event
 /// is pushed — so it's complete even if push is off or the banner was missed.
@@ -37,77 +35,49 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
   @override
   Widget build(BuildContext context) {
     if (ref.watch(guestModeProvider)) {
-      return Scaffold(
-        appBar: AppBar(title: const Text('Notifications')),
-        body: const GuestGate(
-          icon: Icons.notifications_none,
-          title: 'Your alerts live here',
-          message:
-              'Sign in to get alerts about your territory, rivals and weekly results.',
+      return const FbPage(children: <Widget>[
+        GuestGate(
+          title: 'Your alerts live here.',
+          message: 'Sign in to get alerts about your territory, rivals and '
+              'weekly results.',
         ),
-      );
+      ]);
     }
 
     final AsyncValue<NotificationsData> async =
         ref.watch(notificationsProvider);
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('Notifications')),
-      body: RefreshIndicator(
-        onRefresh: () async => ref.invalidate(notificationsProvider),
-        child: async.when(
-          loading: () => const Center(child: CircularProgressIndicator()),
-          error: (Object e, StackTrace _) => AsyncRetry(
-            message: 'Could not load notifications.',
-            onRetry: () => ref.invalidate(notificationsProvider),
-          ),
+    return FbPage(
+      onRefresh: () async => ref.invalidate(notificationsProvider),
+      children: <Widget>[
+        const FbHeadline('Notifications.', eyebrow: 'Inbox'),
+        const SizedBox(height: FbSpace.l),
+        ...async.when(
+          loading: () => const <Widget>[SkeletonCards(count: 4)],
+          error: (Object e, StackTrace _) => <Widget>[
+            AsyncRetry(
+              message: 'Could not load notifications.',
+              onRetry: () => ref.invalidate(notificationsProvider),
+            ),
+          ],
           data: (NotificationsData d) {
             _markReadOnce(d.unread);
-            if (d.items.isEmpty) {
-              return ListView(
-                children: const <Widget>[
-                  SizedBox(height: 120),
-                  _EmptyState(),
-                ],
-              );
-            }
-            return ListView(
-              padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
-              children: <Widget>[
-                for (int i = 0; i < d.items.length; i++)
-                  Padding(
-                    padding: EdgeInsets.only(
-                        bottom: i == d.items.length - 1 ? 0 : 12),
-                    child: _NoteRow(note: d.items[i]),
-                  ),
-              ].revealStagger(),
-            );
+            return <Widget>[
+              if (d.items.isEmpty)
+                Text(
+                    'You\u2019re all caught up. Alerts about your goals, '
+                    'territory and rivals will show up here.',
+                    style: FbText.body(color: context.fb.muted))
+              else
+                for (final AppNotification n in d.items) _NoteRow(note: n),
+            ];
           },
         ),
-      ),
+      ],
     );
   }
 }
 
-/// Category styling for a notification type.
-({IconData icon, Color color}) _styleFor(String type) {
-  switch (type) {
-    case 'territory':
-      return (icon: Icons.map, color: FitBoxColors.credit);
-    case 'season':
-      return (icon: Icons.emoji_events, color: FitBoxColors.red);
-    case 'challenge':
-      return (icon: Icons.local_fire_department, color: FitBoxColors.red);
-    case 'wallet':
-      return (icon: Icons.account_balance_wallet, color: FitBoxColors.credit);
-    default:
-      return (icon: Icons.notifications, color: FitBoxColors.red);
-  }
-}
-
-/// A single notification presented as a frosted glass row: a category-tinted
-/// rounded icon chip, an Oswald title, supporting body, a timestamp, plus a red
-/// unread dot for items that have not been seen.
 class _NoteRow extends StatelessWidget {
   const _NoteRow({required this.note});
 
@@ -115,102 +85,71 @@ class _NoteRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ColorScheme cs = Theme.of(context).colorScheme;
-    final ({IconData icon, Color color}) style = _styleFor(note.type);
-    return GlassCard(
-      radius: 20,
-      padding: const EdgeInsets.all(14),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Container(
-            width: 46,
-            height: 46,
-            decoration: BoxDecoration(
-              color: style.color.withValues(alpha: 0.16),
-              borderRadius: BorderRadius.circular(14),
-            ),
-            child: Icon(style.icon, color: style.color, size: 22),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Row(
-                  children: <Widget>[
-                    if (!note.read) ...<Widget>[
-                      Container(
-                        width: 8,
-                        height: 8,
-                        decoration: const BoxDecoration(
-                          color: FitBoxColors.red,
-                          shape: BoxShape.circle,
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                    ],
-                    Expanded(
-                      child: Text(
-                        note.title,
-                        style: AppTypography.title(
-                            size: 16, color: cs.onSurface),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Text(note.relativeTime,
-                        style: AppText.labelCaps(context, size: 10)),
-                  ],
-                ),
-                const SizedBox(height: 4),
-                Text(note.body,
-                    style: AppTypography.caption(
-                        size: 13, color: cs.onSurfaceVariant)),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Tasteful empty state shown when there are no notifications.
-class _EmptyState extends StatelessWidget {
-  const _EmptyState();
-
-  @override
-  Widget build(BuildContext context) {
-    final ColorScheme cs = Theme.of(context).colorScheme;
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
+    final FbPalette p = context.fb;
+    final (FbIcons icon, Color color) = switch (note.type) {
+      'territory' => (FbIcons.territory, p.lilacText),
+      'season' => (FbIcons.trophy, p.limeText),
+      'challenge' => (FbIcons.flag, p.text),
+      'wallet' => (FbIcons.bag, p.limeText),
+      _ => (FbIcons.bell, p.text),
+    };
+    return MergeSemantics(
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 14),
+        decoration:
+            BoxDecoration(border: Border(bottom: BorderSide(color: p.line))),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
             Container(
-              width: 84,
-              height: 84,
+              width: 44,
+              height: 44,
+              alignment: Alignment.center,
               decoration: BoxDecoration(
-                color: FitBoxColors.red.withValues(alpha: 0.14),
+                color: p.card,
                 shape: BoxShape.circle,
+                border: Border.all(color: p.line),
               ),
-              child: const Icon(Icons.notifications_none,
-                  color: FitBoxColors.red, size: 38),
+              child: FbIcon(icon, color: color),
             ),
-            const SizedBox(height: 20),
-            Text("You're all caught up",
-                style: AppText.kinetic(context, size: 22)),
-            const SizedBox(height: 8),
-            Text(
-              'Alerts about your goals, territory and rivals will show up here.',
-              textAlign: TextAlign.center,
-              style: AppTypography.caption(
-                  size: 13, color: cs.onSurfaceVariant),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      if (!note.read)
+                        Semantics(
+                          label: 'Unread',
+                          child: Container(
+                            width: 8,
+                            height: 8,
+                            margin:
+                                const EdgeInsets.only(top: 7, right: 8),
+                            decoration: const BoxDecoration(
+                                color: FbColors.lime, shape: BoxShape.circle),
+                          ),
+                        ),
+                      Expanded(
+                        child: Text(note.title,
+                            style: FbText.body(
+                                size: 16, weight: FontWeight.w600)),
+                      ),
+                      const SizedBox(width: FbSpace.s),
+                      FbLabel(note.relativeTime),
+                    ],
+                  ),
+                  const SizedBox(height: 2),
+                  Text(note.body,
+                      style: FbText.body(size: 14, color: p.muted)),
+                ],
+              ),
             ),
           ],
         ),
-      ).reveal(),
+      ),
     );
   }
 }
