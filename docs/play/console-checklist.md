@@ -43,7 +43,7 @@ location declaration is not needed.
 | Question area | Answer |
 |---|---|
 | Violence, fear, sexual content, language, drugs | None |
-| Gambling or simulated gambling | No. The competition has no stake or entry fee and is ranked on distance covered |
+| Gambling or simulated gambling | No. The competition has no stake or entry fee and is ranked on ground claimed |
 | Users interact or exchange content | Yes: players see each other's display name, tag and territory. No chat |
 | Shares the user's location with others | Yes: territory outlines show where a player has run |
 | Digital purchases | No in-app purchases. A link opens the FitBox Sports shop for physical goods |

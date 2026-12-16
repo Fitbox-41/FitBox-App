@@ -69,7 +69,7 @@ to send it, so it does not count as sharing.
 
 ## Deletion
 
-In the app: Profile or Settings, "Delete account", type DELETE. This calls
+In the app: Settings, "Delete account", type DELETE. This calls
 `DELETE /api/account` (`backend/routes/account.js`), which removes runs,
 territory, weekly season progress, points ledger, notifications, challenge
 progress and then the account itself.
