@@ -99,7 +99,7 @@ class FbSegmented<T> extends StatelessWidget {
                         shape: const StadiumBorder(),
                       ),
                       child: ConstrainedBox(
-                        constraints: const BoxConstraints(minHeight: 42),
+                        constraints: const BoxConstraints(minHeight: FbSize.tap),
                         child: Center(
                           child: Padding(
                             padding: const EdgeInsets.symmetric(horizontal: 6),
