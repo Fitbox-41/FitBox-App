@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -17,8 +16,8 @@ void main() {
   testWidgets('Signed-out start shows the auth landing', (WidgetTester tester) async {
     await tester.pumpWidget(const ProviderScope(child: FitBoxApp()));
 
-    // First frame is the splash (logo + spinner).
-    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    // First frame is the splash (spinning badge).
+    expect(find.text('LOADING YOUR GROUND'), findsOneWidget);
 
     // Let the (empty) session resolve and the router redirect. Pump without
     // settling — the hero carousel has an infinite auto-scroll timer, and we
