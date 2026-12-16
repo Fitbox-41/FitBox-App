@@ -2,17 +2,15 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../core/theme/app_theme.dart';
+import '../../core/util/pace.dart';
 import '../../data/models/run_result.dart';
 import '../../data/recorded_runs.dart';
 import '../../data/run_session.dart';
-import '../widgets/glass.dart';
+import '../widgets/fb/fb.dart';
 import '../widgets/live_run_map.dart';
-import '../widgets/motion.dart';
 
 /// Live run recording. A per-second timer + the device step sensor drive the
 /// metrics; GPS + the live map arrive with the Maps key. Everything shown here
@@ -61,13 +59,6 @@ class _RecordRunScreenState extends ConsumerState<RecordRunScreen> {
     return d.inHours > 0 ? '${d.inHours}:$mm:$ss' : '$mm:$ss';
   }
 
-  String _pace(double p) {
-    if (p <= 0) return "0'00";
-    final int m = p.floor();
-    final int s = ((p - m) * 60).round();
-    return "$m'${s.toString().padLeft(2, '0')}";
-  }
-
   /// Ends the run and **saves it**, with no "save or discard?" dialog.
   ///
   /// A run is minutes of the user's effort, and the dialog put Discard one
@@ -99,259 +90,168 @@ class _RecordRunScreenState extends ConsumerState<RecordRunScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final ColorScheme cs = Theme.of(context).colorScheme;
+    final FbPalette p = context.fb;
     final RunSession s = ref.watch(runSessionProvider);
     final bool paused = s.status == RunStatus.paused;
-    final bool reduceMotion = MediaQuery.of(context).disableAnimations;
+    final Size screen = MediaQuery.sizeOf(context);
+    final RunSessionController session =
+        ref.read(runSessionProvider.notifier);
 
-    return Scaffold(
-      body: Stack(
+    return FbScreen(
+      safeTop: false,
+      safeBottom: false,
+      child: Stack(
         children: <Widget>[
           Positioned.fill(
-              child: LiveRunMap(route: s.route, follow: true)),
+            child: LiveRunMap(
+              route: s.route,
+              follow: true,
+              padding: EdgeInsets.only(bottom: screen.height * 0.5),
+            ),
+          ),
           Positioned(
-            top: MediaQuery.paddingOf(context).top + 10,
-            left: 16,
-            right: 16,
+            top: MediaQuery.paddingOf(context).top + FbSpace.s,
+            left: FbSpace.l,
+            right: FbSpace.l,
             child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: <Widget>[
-                Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                  decoration: BoxDecoration(
-                    color: Colors.black.withValues(alpha: 0.5),
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: <Widget>[
-                      if (paused)
-                        const Icon(Icons.circle, color: Colors.amber, size: 10)
-                      else if (reduceMotion)
-                        const Icon(Icons.circle,
-                            color: FitBoxColors.credit, size: 10)
-                      else
-                        const Icon(Icons.circle,
-                                color: FitBoxColors.credit, size: 10)
-                            .animate(
-                                onPlay: (AnimationController c) =>
-                                    c.repeat(reverse: true))
-                            .fade(begin: 1.0, end: 0.25, duration: 800.ms),
-                      const SizedBox(width: 8),
-                      Text(paused ? 'PAUSED' : 'RECORDING',
-                          style: AppText.labelCaps(context,
-                              size: 11, color: Colors.white)),
-                    ],
-                  ),
+                FbTag(
+                  paused ? 'Paused' : 'Recording',
+                  dot: paused ? FbColors.lilac : FbColors.ink,
                 ),
-                IconButton.filledTonal(
+                const Spacer(),
+                FbIconButton(
+                  icon: FbIcons.close,
+                  label: 'Discard run',
                   onPressed: _close,
-                  tooltip: 'Discard run',
-                  icon: const Icon(Icons.close),
                 ),
               ],
             ),
           ),
           Align(
             alignment: Alignment.bottomCenter,
-            child: Padding(
-              padding: EdgeInsets.fromLTRB(
-                  16, 16, 16, 16 + MediaQuery.paddingOf(context).bottom),
-              child: GlassCard(
-                radius: 28,
-                padding: const EdgeInsets.fromLTRB(20, 24, 20, 24),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: <Widget>[
-                    Text('TOTAL TIME', style: AppText.labelCaps(context)),
-                    const SizedBox(height: 6),
-                    Text(_fmt(s.elapsed),
-                        style: AppText.data(context, size: 56, italic: true)),
-                    const SizedBox(height: 4),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: <Widget>[
-                        const Icon(Icons.directions_walk,
-                            size: 16, color: FitBoxColors.credit),
-                        const SizedBox(width: 6),
-                        Text('${s.steps} steps',
-                            style: TextStyle(
-                                color: cs.onSurfaceVariant,
-                                fontWeight: FontWeight.w600)),
-                      ],
-                    ),
-                    const SizedBox(height: 18),
-                    Row(
-                      children: <Widget>[
-                        _metric(context, 'Distance',
-                            s.distanceKm.toStringAsFixed(2), 'km'),
-                        _sep(cs),
-                        _metric(context, 'Avg pace', _pace(s.paceMinPerKm),
-                            '/km'),
-                        _sep(cs),
-                        _metric(context, 'Calories', '${s.calories}', 'kcal'),
-                      ],
-                    ),
-                    const SizedBox(height: 24),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                      children: <Widget>[
-                        _CircleButton(
-                          icon: paused ? Icons.play_arrow : Icons.pause,
-                          semanticLabel: paused ? 'Resume run' : 'Pause run',
-                          primary: false,
-                          onTap: () => paused
-                              ? ref.read(runSessionProvider.notifier).resume()
-                              : ref.read(runSessionProvider.notifier).pause(),
-                        ),
-                        _CircleButton(
-                            icon: Icons.stop,
-                            semanticLabel: 'Finish run',
-                            primary: true,
-                            onTap: _stop),
-                      ],
-                    ),
-                  ],
+            child: ConstrainedBox(
+              constraints: BoxConstraints(maxHeight: screen.height * 0.72),
+              child: Container(
+                width: double.infinity,
+                decoration: BoxDecoration(
+                  color: p.bg,
+                  borderRadius: const BorderRadius.vertical(
+                      top: Radius.circular(32)),
+                ),
+                child: SingleChildScrollView(
+                  padding: EdgeInsets.fromLTRB(
+                      FbSpace.xl,
+                      FbSpace.xl,
+                      FbSpace.xl,
+                      FbSpace.l + MediaQuery.paddingOf(context).bottom),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: <Widget>[
+                      Row(
+                        children: <Widget>[
+                          const Expanded(child: FbLabel('Time')),
+                          FbLabel(
+                            s.route.isEmpty
+                                ? 'Run · waiting for GPS'
+                                : 'Run · GPS on',
+                            color: p.limeText,
+                          ),
+                        ],
+                      ),
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text(_fmt(s.elapsed),
+                            style: FbText.stat(96, color: p.text)),
+                      ),
+                      const SizedBox(height: FbSpace.m),
+                      Divider(color: p.line),
+                      const SizedBox(height: FbSpace.l),
+                      FbStatGrid(columns: 2, valueSize: 32, stats: <FbStat>[
+                        FbStat('Distance km', s.distanceKm.toStringAsFixed(2)),
+                        FbStat('Pace /km', formatPace(s.paceMinPerKm)),
+                        FbStat('Steps', '${s.steps}'),
+                        FbStat('Kcal', '${s.calories}'),
+                      ]),
+                      const SizedBox(height: FbSpace.xl),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: <Widget>[
+                          FbIconButton(
+                            size: 76,
+                            icon: paused ? FbIcons.play : FbIcons.pause,
+                            label: paused ? 'Resume run' : 'Pause run',
+                            onPressed: () {
+                              HapticFeedback.mediumImpact();
+                              paused ? session.resume() : session.pause();
+                            },
+                          ),
+                          const SizedBox(width: FbSpace.xl),
+                          FbIconButton(
+                            size: 76,
+                            icon: FbIcons.stop,
+                            label: 'Finish run',
+                            background: FbColors.lime,
+                            color: FbColors.ink,
+                            onPressed: _stop,
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
           ),
           if (_countdown != null)
             Positioned.fill(
-              child: ColoredBox(
-                color: Colors.black.withValues(alpha: 0.75),
-                child: Center(
-                  child: AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 450),
-                    transitionBuilder: (Widget child, Animation<double> anim) =>
-                        FadeTransition(
-                      opacity: anim,
-                      child: ScaleTransition(
-                        scale: Tween<double>(begin: 1.6, end: 1.0).animate(
-                            CurvedAnimation(
-                                parent: anim, curve: AppMotion.expoOut)),
-                        child: child,
-                      ),
-                    ),
-                    child: Text('$_countdown',
-                        key: ValueKey<int>(_countdown!),
-                        style: AppText.data(context, size: 140, color: Colors.white)
-                            .copyWith(fontWeight: FontWeight.w700)),
+              child: _Countdown(count: _countdown!, onCancel: _close),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The 3-2-1 over the map before recording starts.
+class _Countdown extends StatelessWidget {
+  const _Countdown({required this.count, required this.onCancel});
+
+  final int count;
+  final VoidCallback onCancel;
+
+  @override
+  Widget build(BuildContext context) => ColoredBox(
+        color: FbColors.ink.withValues(alpha: 0.78),
+        child: SafeArea(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: <Widget>[
+              const Spacer(),
+              const FbLabel('Get ready', color: FbColors.lime),
+              Flexible(
+                flex: 6,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Semantics(
+                    liveRegion: true,
+                    child: Text('$count',
+                        style: FbText.stat(260, color: FbColors.lime)),
                   ),
                 ),
               ),
-            ),
-        ],
-      ),
-    );
-  }
-
-  Widget _sep(ColorScheme cs) => Container(
-      width: 1, height: 34, color: cs.onSurface.withValues(alpha: 0.12));
-
-  Widget _metric(
-      BuildContext context, String label, String value, String unit) {
-    final ColorScheme cs = Theme.of(context).colorScheme;
-    return Expanded(
-      child: Column(
-        children: <Widget>[
-          Text(label.toUpperCase(), style: AppText.labelCaps(context, size: 10)),
-          const SizedBox(height: 4),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            crossAxisAlignment: CrossAxisAlignment.baseline,
-            textBaseline: TextBaseline.alphabetic,
-            children: <Widget>[
-              Text(value,
-                  style: AppText.data(context, size: 22, italic: true)),
-              const SizedBox(width: 2),
-              Text(unit,
-                  style: TextStyle(color: cs.onSurfaceVariant, fontSize: 11)),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: FbSpace.l),
+                child: Text('Recording starts in a moment',
+                    textAlign: TextAlign.center,
+                    style: FbText.body(size: 16, color: FbColors.bone)),
+              ),
+              const Spacer(),
+              FbLink('Cancel', color: FbColors.bone, onTap: onCancel),
+              const SizedBox(height: FbSpace.l),
             ],
           ),
-        ],
-      ),
-    );
-  }
-
-}
-
-/// A run-control button with a springy press + haptic (Apple-style). The
-/// primary (stop) button is the red glowing hero; secondary buttons are glassy.
-class _CircleButton extends StatefulWidget {
-  const _CircleButton({
-    required this.icon,
-    required this.primary,
-    required this.onTap,
-    this.semanticLabel,
-  });
-
-  final IconData icon;
-  final bool primary;
-  final VoidCallback? onTap;
-  final String? semanticLabel;
-
-  @override
-  State<_CircleButton> createState() => _CircleButtonState();
-}
-
-class _CircleButtonState extends State<_CircleButton> {
-  bool _down = false;
-
-  @override
-  Widget build(BuildContext context) {
-    final ColorScheme cs = Theme.of(context).colorScheme;
-    final bool enabled = widget.onTap != null;
-    final bool primary = widget.primary;
-    return Semantics(
-      button: true,
-      enabled: enabled,
-      label: widget.semanticLabel,
-      child: GestureDetector(
-      onTapDown: enabled ? (_) => setState(() => _down = true) : null,
-      onTapUp: enabled ? (_) => setState(() => _down = false) : null,
-      onTapCancel: enabled ? () => setState(() => _down = false) : null,
-      onTap: enabled
-          ? () {
-              HapticFeedback.mediumImpact();
-              widget.onTap!();
-            }
-          : null,
-      child: AnimatedScale(
-        scale: _down ? 0.9 : 1,
-        duration: const Duration(milliseconds: 120),
-        curve: Curves.easeOut,
-        child: Opacity(
-          opacity: enabled ? 1 : 0.4,
-          child: Container(
-            width: primary ? 76 : 60,
-            height: primary ? 76 : 60,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: primary
-                  ? FitBoxColors.red
-                  : cs.onSurface.withValues(alpha: 0.08),
-              border: primary
-                  ? null
-                  : Border.all(color: cs.onSurface.withValues(alpha: 0.18)),
-              boxShadow: primary
-                  ? <BoxShadow>[
-                      BoxShadow(
-                        color: FitBoxColors.red.withValues(alpha: 0.4),
-                        blurRadius: 22,
-                        spreadRadius: -3,
-                      ),
-                    ]
-                  : null,
-            ),
-            child: Icon(widget.icon,
-                color: primary ? Colors.white : cs.onSurface,
-                size: primary ? 32 : 26),
-          ),
         ),
-      ),
-      ),
-    );
-  }
+      );
 }
