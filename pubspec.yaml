@@ -56,9 +56,6 @@ dependencies:
   firebase_messaging: ^15.1.5
   url_launcher: ^6.3.2
   package_info_plus: ^9.0.1
-  flutter_animate: ^4.5.2
-  google_fonts: ^8.2.0
-
 dev_dependencies:
   flutter_test:
     sdk: flutter

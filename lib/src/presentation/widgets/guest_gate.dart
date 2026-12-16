@@ -6,11 +6,7 @@ import 'fb/fb.dart';
 /// Shown in place of account-only content when the user is browsing as a guest.
 /// A nudge to sign in — never a dead end.
 class GuestGate extends StatelessWidget {
-  const GuestGate(
-      {super.key, this.icon, required this.title, required this.message});
-
-  /// Unused; removed once every caller has moved to the new design.
-  final IconData? icon;
+  const GuestGate({super.key, required this.title, required this.message});
 
   final String title;
   final String message;

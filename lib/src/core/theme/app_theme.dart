@@ -5,10 +5,6 @@ import 'tokens.dart';
 
 export 'tokens.dart';
 
-// Kept until every screen has moved to the new design.
-import 'app_typography.dart';
-export 'app_typography.dart';
-
 /// The one theme file: Material defaults built from the tokens.
 class AppTheme {
   const AppTheme._();
@@ -154,87 +150,5 @@ class FbLightScope extends StatelessWidget {
             child: child,
           ),
         ),
-      );
-}
-
-/// FitBox brand + glass palette ("Aerostride Kinetic"), working in light and dark.
-class FitBoxColors {
-  const FitBoxColors._();
-
-  // Brand. `logoRed` is the vivid brand red (kept for the logo); the UI accent
-  // `red` is a slightly softer, less-bright tone for a lighter glassmorphism.
-  static const Color logoRed = Color(0xFFE31E24);
-  static const Color red = Color(0xFFD8474D);
-  static const Color redDark = Color(0xFFB03A40);
-  static const Color charcoal = Color(0xFF2E2E30);
-
-  // Gradient backdrops — deep "engine bay" black on dark; soft light on light.
-  static const Color bgTopDark = Color(0xFF14181C);
-  static const Color bgBottomDark = Color(0xFF0A0C0F);
-  static const Color bgTopLight = Color(0xFFF2F4F8);
-  static const Color bgBottomLight = Color(0xFFE6E9F0);
-
-  // Semantic (wallet ledger, capture/loss)
-  static const Color credit = Color(0xFF19A463);
-  static const Color debit = Color(0xFFE5484D);
-
-  // Glass tokens per brightness — iOS-style translucent material.
-  static Color glassFill(Brightness b) => b == Brightness.dark
-      ? charcoal.withValues(alpha: 0.72)
-      : Colors.white.withValues(alpha: 0.78);
-  static Color glassStroke(Brightness b) => b == Brightness.dark
-      ? Colors.white.withValues(alpha: 0.14)
-      : Colors.white.withValues(alpha: 0.7);
-}
-
-/// Compatibility shim over [AppTypography]. Historically the app used an italic
-/// "kinetic" voice; it's now an upright athletic **Oswald** voice. These three
-/// helpers keep all existing call sites working while routing through the
-/// centralized system. Prefer `AppTypography.*` directly in new code.
-class AppText {
-  const AppText._();
-
-  /// Header voice → Oswald bold. (The `italic` look is retired.)
-  static TextStyle kinetic(
-    BuildContext context, {
-    double size = 32,
-    Color? color,
-    FontWeight weight = FontWeight.w700,
-  }) =>
-      AppTypography.brand(
-        size: size,
-        weight: weight,
-        height: 1.05,
-        color: color ?? Theme.of(context).colorScheme.onSurface,
-      );
-
-  /// Big numerals → Oswald bold. (`italic` kept for call-site compatibility but
-  /// ignored — Oswald reads athletic upright.)
-  static TextStyle data(
-    BuildContext context, {
-    double size = 42,
-    Color? color,
-    bool italic = false,
-    FontWeight weight = FontWeight.w700,
-  }) =>
-      AppTypography.brand(
-        size: size,
-        weight: weight,
-        height: 1.0,
-        letterSpacing: -0.3,
-        color: color ?? Theme.of(context).colorScheme.onSurface,
-      );
-
-  /// Uppercase technical label → Oswald medium, wide tracking.
-  static TextStyle labelCaps(
-    BuildContext context, {
-    double size = 12,
-    Color? color,
-  }) =>
-      AppTypography.brand(
-        size: size,
-        weight: FontWeight.w500,
-        letterSpacing: 1.8,
-        color: color ?? Theme.of(context).colorScheme.onSurfaceVariant,
       );
 }
