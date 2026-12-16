@@ -44,7 +44,8 @@ class LiveRunMap extends StatefulWidget {
   State<LiveRunMap> createState() => _LiveRunMapState();
 }
 
-class _LiveRunMapState extends State<LiveRunMap> {
+class _LiveRunMapState extends State<LiveRunMap>
+    with WidgetsBindingObserver {
   GoogleMapController? _controller;
   bool _myLocation = false; // true once location permission is granted
   bool _followZoomed = false; // zoomed to street level on the first fix
@@ -94,17 +95,25 @@ class _LiveRunMapState extends State<LiveRunMap> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     if (widget.showMyLocation) _ensureLocation();
   }
 
-  /// Requests location permission (if the onboarding screen hasn't already) so
-  /// the blue dot + GPS route work, then centers the camera on the user.
+  /// Picks up permission granted elsewhere (a prompt or the settings screen).
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed &&
+        widget.showMyLocation &&
+        !_myLocation) {
+      _ensureLocation();
+    }
+  }
+
+  /// Shows the user's dot and centres on them if location is already allowed.
+  /// Never prompts: onboarding and the record screen explain before asking.
   Future<void> _ensureLocation() async {
     try {
-      LocationPermission p = await Geolocator.checkPermission();
-      if (p == LocationPermission.denied) {
-        p = await Geolocator.requestPermission();
-      }
+      final LocationPermission p = await Geolocator.checkPermission();
       final bool granted = p == LocationPermission.always ||
           p == LocationPermission.whileInUse;
       if (!granted || !mounted) return;
@@ -209,6 +218,7 @@ class _LiveRunMapState extends State<LiveRunMap> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _controller?.dispose();
     super.dispose();
   }

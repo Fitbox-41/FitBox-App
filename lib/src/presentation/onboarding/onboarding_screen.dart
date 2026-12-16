@@ -360,8 +360,10 @@ class _PermissionsPage extends StatelessWidget {
             number: '03',
             icon: FbIcons.pin,
             title: 'Location',
-            body: 'Map your route and capture territory, including while '
-                'a run is recording with the screen off.',
+            body: 'Your precise location maps your route and captures '
+                'ground while a run is on, even with the screen off or the '
+                'app in the background. Other players see the ground you '
+                'capture.',
           ),
         ],
       ),

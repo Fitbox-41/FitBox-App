@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:geolocator/geolocator.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/util/pace.dart';
@@ -11,6 +12,7 @@ import '../../data/recorded_runs.dart';
 import '../../data/run_session.dart';
 import '../widgets/fb/fb.dart';
 import '../widgets/live_run_map.dart';
+import 'location_gate.dart';
 
 /// Live run recording. A per-second timer + the device step sensor drive the
 /// metrics; GPS + the live map arrive with the Maps key. Everything shown here
@@ -22,13 +24,47 @@ class RecordRunScreen extends ConsumerStatefulWidget {
   ConsumerState<RecordRunScreen> createState() => _RecordRunScreenState();
 }
 
-class _RecordRunScreenState extends ConsumerState<RecordRunScreen> {
+class _RecordRunScreenState extends ConsumerState<RecordRunScreen>
+    with WidgetsBindingObserver {
   int? _countdown = 3; // 3-2-1 before the session starts
   Timer? _countdownTimer;
+
+  /// Null until checked. Anything but ready holds the countdown.
+  LocationAccess? _access;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _checkAccess();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // Back from the settings screen.
+    if (state == AppLifecycleState.resumed &&
+        _access != LocationAccess.ready) {
+      _checkAccess();
+    }
+  }
+
+  Future<void> _checkAccess() async {
+    final LocationAccess access = await checkLocationAccess();
+    if (!mounted || _access == LocationAccess.ready) return;
+    access == LocationAccess.ready
+        ? _startCountdown()
+        : setState(() => _access = access);
+  }
+
+  Future<void> _allowLocation() async {
+    try {
+      await Geolocator.requestPermission();
+    } catch (_) {/* the re-check below shows where things stand */}
+    await _checkAccess();
+  }
+
+  void _startCountdown() {
+    setState(() => _access = LocationAccess.ready);
     HapticFeedback.mediumImpact();
     _countdownTimer = Timer.periodic(const Duration(seconds: 1), (Timer t) {
       if (!mounted) return;
@@ -47,6 +83,7 @@ class _RecordRunScreenState extends ConsumerState<RecordRunScreen> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _countdownTimer?.cancel();
     super.dispose();
   }
@@ -96,6 +133,19 @@ class _RecordRunScreenState extends ConsumerState<RecordRunScreen> {
     final Size screen = MediaQuery.sizeOf(context);
     final RunSessionController session =
         ref.read(runSessionProvider.notifier);
+
+    if (_access == null) return const FbScreen(child: SizedBox.shrink());
+    if (_access != LocationAccess.ready) {
+      return FbScreen(
+        child: LocationGate(
+          access: _access!,
+          onAllow: _allowLocation,
+          onSkip: _startCountdown,
+          // The deep link opens this screen with nothing underneath.
+          onClose: () => context.canPop() ? context.pop() : context.go('/home'),
+        ),
+      );
+    }
 
     return FbScreen(
       safeTop: false,
