@@ -20,7 +20,9 @@
     <application
         android:label="FitBox"
         android:name="${applicationName}"
-        android:icon="@mipmap/ic_launcher">
+        android:icon="@mipmap/ic_launcher"
+        android:allowBackup="false"
+        android:usesCleartextTraffic="false">
         <!-- Google Maps SDK key (value injected from local.properties). -->
         <meta-data
             android:name="com.google.android.geo.API_KEY"

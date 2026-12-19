@@ -47,7 +47,9 @@ android {
     defaultConfig {
         applicationId = "com.fitboxsports.app"
         minSdk = maxOf(flutter.minSdkVersion, 26) // Health Connect requires 26+
-        targetSdk = flutter.targetSdkVersion
+        // Pinned: Google Play requires 36 or higher, and a Flutter upgrade must
+        // not change it silently.
+        targetSdk = 36
         versionCode = flutter.versionCode
         versionName = flutter.versionName
         // Injected into AndroidManifest as ${MAPS_API_KEY}.
