@@ -9,7 +9,6 @@ import 'core/router/app_router.dart';
 import 'core/theme/app_theme.dart';
 import 'core/theme/theme_mode_controller.dart';
 import 'presentation/auth/auth_controller.dart';
-import 'presentation/widgets/glass.dart';
 import 'services/push_service.dart';
 
 /// Messenger key so we can surface feedback (e.g. from a home-screen widget
@@ -83,8 +82,6 @@ class _FitBoxAppState extends ConsumerState<FitBoxApp> {
       themeAnimationDuration: const Duration(milliseconds: 350),
       themeAnimationCurve: Curves.easeInOut,
       routerConfig: router,
-      builder: (context, child) =>
-          AppBackground(child: child ?? const SizedBox.shrink()),
     );
   }
 }

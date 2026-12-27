@@ -1,15 +1,11 @@
-import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../core/theme/app_theme.dart';
 import '../../services/api_client.dart';
-import '../widgets/glass.dart';
-import '../widgets/responsive_form_body.dart';
-import '../widgets/social_buttons.dart';
+import '../widgets/fb/fb.dart';
 import 'auth_controller.dart';
-import 'google_web_button.dart';
+import 'auth_widgets.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
@@ -23,7 +19,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   final _email = TextEditingController();
   final _password = TextEditingController();
   bool _loading = false;
-  bool _obscure = true;
 
   @override
   void dispose() {
@@ -53,15 +48,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     }
   }
 
-  void _appleComingSoon() {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        behavior: SnackBarBehavior.floating,
-        content: Text('Sign in with Apple is coming soon.'),
-      ),
-    );
-  }
-
   Future<void> _google() async {
     setState(() => _loading = true);
     try {
@@ -80,151 +66,69 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final ColorScheme cs = Theme.of(context).colorScheme;
     final bool signingIn = ref.watch(googleSigningInProvider);
-    return Scaffold(
-      body: AppBackground(
-        child: Stack(
-        children: <Widget>[
-          SafeArea(
-            child: ResponsiveFormBody(
-              padding: const EdgeInsets.fromLTRB(24, 12, 24, 24),
-              child: Form(
-                key: _formKey,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: <Widget>[
-                    const SizedBox(height: 8),
-                    const Center(
-                        child: LogoBadge(width: 64, heroTag: 'fitbox-logo')),
-                    const SizedBox(height: 16),
-                    Text('Welcome back',
-                        textAlign: TextAlign.center,
-                        style: AppText.kinetic(context, size: 28)),
-                    const SizedBox(height: 4),
-                    Text('Log in to continue your streak.',
-                        textAlign: TextAlign.center,
-                        style: AppTypography.body(
-                            size: 13, color: cs.onSurfaceVariant)),
-                    const SizedBox(height: 22),
-                    TextFormField(
-                      controller: _email,
-                      keyboardType: TextInputType.emailAddress,
-                      textInputAction: TextInputAction.next,
-                      autofillHints: const <String>[AutofillHints.email],
-                      decoration: const InputDecoration(
-                        labelText: 'Email',
-                        prefixIcon: Icon(Icons.mail_outline),
-                      ),
-                      validator: (v) {
-                        final value = (v ?? '').trim();
-                        if (value.isEmpty) return 'Enter your email';
-                        if (!value.contains('@') || !value.contains('.')) {
-                          return 'Enter a valid email';
-                        }
-                        return null;
-                      },
-                    ),
-                    const SizedBox(height: 12),
-                    TextFormField(
-                      controller: _password,
-                      obscureText: _obscure,
-                      textInputAction: TextInputAction.done,
-                      autofillHints: const <String>[AutofillHints.password],
-                      onFieldSubmitted: (_) => _submit(),
-                      decoration: InputDecoration(
-                        labelText: 'Password',
-                        prefixIcon: const Icon(Icons.lock_outline),
-                        suffixIcon: IconButton(
-                          icon: Icon(_obscure
-                              ? Icons.visibility_off
-                              : Icons.visibility),
-                          onPressed: () =>
-                              setState(() => _obscure = !_obscure),
-                        ),
-                      ),
-                      validator: (v) => (v == null || v.isEmpty)
-                          ? 'Enter your password'
-                          : null,
-                    ),
-                    Align(
-                      alignment: Alignment.centerRight,
-                      child: TextButton(
-                        onPressed:
-                            _loading ? null : () => context.push('/reset'),
-                        child: const Text('Forgot password?'),
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    GlowButton(
-                      label: 'Log in',
-                      icon: Icons.arrow_forward,
-                      loading: _loading,
-                      onPressed: _loading ? null : _submit,
-                    ),
-                    const SizedBox(height: 16),
-                    Row(
-                      children: <Widget>[
-                        const Expanded(child: Divider()),
-                        Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 12),
-                          child: Text('OR',
-                              style: AppTypography.label(
-                                  size: 11, color: cs.onSurfaceVariant)),
-                        ),
-                        const Expanded(child: Divider()),
-                      ],
-                    ),
-                    const SizedBox(height: 16),
-                    if (kIsWeb)
-                      Center(child: googleSignInWebButton())
-                    else
-                      GoogleButton(enabled: !_loading, onPressed: _google),
-                    const SizedBox(height: 10),
-                    AppleButton(
-                      enabled: !_loading,
-                      onPressed: () => _appleComingSoon(),
-                    ),
-                    const SizedBox(height: 6),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: <Widget>[
-                        Flexible(
-                          child: Text("Don't have an account?",
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(color: cs.onSurfaceVariant)),
-                        ),
-                        TextButton(
-                          onPressed: _loading
-                              ? null
-                              : () => context.push('/signup'),
-                          child: const Text('Sign up'),
-                        ),
-                      ],
-                    ),
-                  ],
+    return AuthFrame(
+      eyebrow: 'Account',
+      overlay: signingIn
+          ? ColoredBox(
+              color: context.fb.bg.withValues(alpha: 0.7),
+              child: const Center(child: CircularProgressIndicator()),
+            )
+          : null,
+      children: <Widget>[
+        const FbHeadline('Welcome\nback.',
+            size: 52, body: 'Log in to continue your streak.'),
+        const SizedBox(height: FbSpace.xl),
+        AuthSocialRow(enabled: !_loading, onGoogle: _google),
+        const SizedBox(height: FbSpace.l),
+        Form(
+          key: _formKey,
+          child: AutofillGroup(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                FbField(
+                  label: 'Email',
+                  controller: _email,
+                  keyboardType: TextInputType.emailAddress,
+                  textInputAction: TextInputAction.next,
+                  autofillHints: const <String>[AutofillHints.email],
+                  validator: validateEmail,
                 ),
-              ),
+                const SizedBox(height: FbSpace.m),
+                FbField(
+                  label: 'Password',
+                  controller: _password,
+                  obscure: true,
+                  textInputAction: TextInputAction.done,
+                  autofillHints: const <String>[AutofillHints.password],
+                  onSubmitted: (_) => _submit(),
+                  validator: (String? v) => (v == null || v.isEmpty)
+                      ? 'Enter your password'
+                      : null,
+                ),
+              ],
             ),
           ),
-          // Back to the auth landing (this screen is pushed from it).
-          if (Navigator.of(context).canPop())
-            Positioned(
-              top: MediaQuery.paddingOf(context).top + 4,
-              left: 4,
-              child: BackButton(color: cs.onSurface),
-            ),
-          if (signingIn)
-            const Positioned.fill(
-              child: ColoredBox(
-                color: Color(0x99000000),
-                child: Center(child: CircularProgressIndicator()),
-              ),
-            ),
-        ],
         ),
-      ),
+        const SizedBox(height: FbSpace.xl),
+        FbButton(
+          style: FbButtonStyle.ink,
+          label: 'Log in',
+          loading: _loading,
+          onPressed: _loading ? null : _submit,
+        ),
+        const SizedBox(height: FbSpace.s),
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          children: <Widget>[
+            FbLink('Forgot password?',
+                onTap: _loading ? null : () => context.push('/reset')),
+            FbLink('Sign up',
+                onTap: _loading ? null : () => context.push('/signup')),
+          ],
+        ),
+      ],
     );
   }
 }

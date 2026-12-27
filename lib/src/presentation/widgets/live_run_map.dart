@@ -4,14 +4,14 @@ import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 
-import '../../core/theme/app_theme.dart';
+import '../../core/theme/map_style.dart';
+import '../../core/theme/tokens.dart';
 import '../../data/models/geo_point.dart';
 import '../../data/models/territory.dart';
 
-/// The app's Google Map surface — matches the app theme (light map in light
-/// mode, dark in dark), draws the run route in red, shows the user's location,
-/// and either follows the runner live or fits the whole route. Single map
-/// widget so a later swap (e.g. Mapbox) is one file.
+/// The app's Google Map surface: always the dark style, the run route in red,
+/// the user's location, and either follows the runner live or fits the whole
+/// route. Single map widget so a later swap (e.g. Mapbox) is one file.
 class LiveRunMap extends StatefulWidget {
   const LiveRunMap({
     super.key,
@@ -22,6 +22,7 @@ class LiveRunMap extends StatefulWidget {
     this.territories = const <TerritoryArea>[],
     this.currentUserId,
     this.onTerritoryTap,
+    this.padding = EdgeInsets.zero,
   });
 
   final List<GeoPoint> route;
@@ -29,7 +30,10 @@ class LiveRunMap extends StatefulWidget {
   final bool interactive;
   final bool showMyLocation;
 
-  /// Shared territories to draw as filled polygons (yours red, others blue).
+  /// Keeps Google's logo and controls clear of anything floating on the map.
+  final EdgeInsets padding;
+
+  /// Shared territories to draw as filled polygons (yours red, others lilac).
   final List<TerritoryArea> territories;
   final String? currentUserId;
 
@@ -40,7 +44,8 @@ class LiveRunMap extends StatefulWidget {
   State<LiveRunMap> createState() => _LiveRunMapState();
 }
 
-class _LiveRunMapState extends State<LiveRunMap> {
+class _LiveRunMapState extends State<LiveRunMap>
+    with WidgetsBindingObserver {
   GoogleMapController? _controller;
   bool _myLocation = false; // true once location permission is granted
   bool _followZoomed = false; // zoomed to street level on the first fix
@@ -59,8 +64,6 @@ class _LiveRunMapState extends State<LiveRunMap> {
   List<LatLng> get _points =>
       widget.route.map((GeoPoint g) => LatLng(g.lat, g.lng)).toList();
 
-  static const Color _otherColor = Color(0xFF4C8DFF); // rivals' territory
-
   List<LatLng> _toLatLng(List<GeoPoint> r) =>
       r.map((GeoPoint g) => LatLng(g.lat, g.lng)).toList();
 
@@ -68,7 +71,7 @@ class _LiveRunMapState extends State<LiveRunMap> {
     final Set<Polygon> out = <Polygon>{};
     for (final TerritoryArea t in widget.territories) {
       final bool mine = t.userId == widget.currentUserId;
-      final Color base = mine ? FitBoxColors.red : _otherColor;
+      final Color base = mine ? FbColors.accent : FbColors.lilac;
       for (int i = 0; i < t.polygons.length; i++) {
         final TerritoryPolygon p = t.polygons[i];
         if (p.outer.length < 3) continue;
@@ -76,7 +79,7 @@ class _LiveRunMapState extends State<LiveRunMap> {
           polygonId: PolygonId('${t.userId}_$i'),
           points: _toLatLng(p.outer),
           holes: p.holes.map(_toLatLng).toList(),
-          fillColor: base.withValues(alpha: mine ? 0.30 : 0.16),
+          fillColor: base.withValues(alpha: mine ? 0.28 : 0.20),
           strokeColor: base,
           strokeWidth: 2,
           consumeTapEvents: widget.onTerritoryTap != null,
@@ -92,17 +95,25 @@ class _LiveRunMapState extends State<LiveRunMap> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     if (widget.showMyLocation) _ensureLocation();
   }
 
-  /// Requests location permission (if the onboarding screen hasn't already) so
-  /// the blue dot + GPS route work, then centers the camera on the user.
+  /// Picks up permission granted elsewhere (a prompt or the settings screen).
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed &&
+        widget.showMyLocation &&
+        !_myLocation) {
+      _ensureLocation();
+    }
+  }
+
+  /// Shows the user's dot and centres on them if location is already allowed.
+  /// Never prompts: onboarding and the record screen explain before asking.
   Future<void> _ensureLocation() async {
     try {
-      LocationPermission p = await Geolocator.checkPermission();
-      if (p == LocationPermission.denied) {
-        p = await Geolocator.requestPermission();
-      }
+      final LocationPermission p = await Geolocator.checkPermission();
       final bool granted = p == LocationPermission.always ||
           p == LocationPermission.whileInUse;
       if (!granted || !mounted) return;
@@ -207,13 +218,13 @@ class _LiveRunMapState extends State<LiveRunMap> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _controller?.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    final bool dark = Theme.of(context).brightness == Brightness.dark;
     final List<LatLng> pts = _points;
     final CameraPosition initial = CameraPosition(
       target: pts.isNotEmpty
@@ -225,17 +236,14 @@ class _LiveRunMapState extends State<LiveRunMap> {
     );
     return GoogleMap(
       initialCameraPosition: initial,
-      // Dark style in dark mode; default (light) map in light mode.
-      style: dark ? _darkMapStyle : _lightMapStyle,
+      style: fbMapStyle,
       myLocationEnabled: widget.showMyLocation && _myLocation,
       // Google's own recentre button, but only where the user can actually pan
-      // away — during a run the camera follows them anyway. `mapPadding` keeps
-      // it clear of the view switch above and the stats card below.
+      // away — during a run the camera follows them anyway. `padding` keeps it
+      // clear of whatever floats over the map.
       myLocationButtonEnabled:
           widget.interactive && widget.showMyLocation && _myLocation,
-      padding: widget.interactive && !widget.follow
-          ? const EdgeInsets.only(top: 64, bottom: 220)
-          : EdgeInsets.zero,
+      padding: widget.padding,
       zoomControlsEnabled: false,
       mapToolbarEnabled: false,
       compassEnabled: false,
@@ -250,8 +258,8 @@ class _LiveRunMapState extends State<LiveRunMap> {
               Polyline(
                 polylineId: const PolylineId('route'),
                 points: pts,
-                color: FitBoxColors.red,
-                width: 6,
+                color: FbColors.accent,
+                width: 4,
                 startCap: Cap.roundCap,
                 endCap: Cap.roundCap,
                 jointType: JointType.round,
@@ -261,35 +269,3 @@ class _LiveRunMapState extends State<LiveRunMap> {
     );
   }
 }
-
-/// Dark map ("engine bay" look) so the red route pops.
-const String _darkMapStyle = '''
-[
-  {"elementType":"geometry","stylers":[{"color":"#12151a"}]},
-  {"elementType":"labels.icon","stylers":[{"visibility":"off"}]},
-  {"elementType":"labels.text.fill","stylers":[{"color":"#8a8f98"}]},
-  {"elementType":"labels.text.stroke","stylers":[{"color":"#12151a"}]},
-  {"featureType":"administrative","elementType":"geometry","stylers":[{"visibility":"off"}]},
-  {"featureType":"poi","stylers":[{"visibility":"off"}]},
-  {"featureType":"road","elementType":"geometry","stylers":[{"color":"#22262d"}]},
-  {"featureType":"road.highway","elementType":"geometry","stylers":[{"color":"#2b3038"}]},
-  {"featureType":"transit","stylers":[{"visibility":"off"}]},
-  {"featureType":"water","elementType":"geometry","stylers":[{"color":"#0a0c0f"}]}
-]
-''';
-
-/// Clean light map (soft, low-chrome) for light theme.
-const String _lightMapStyle = '''
-[
-  {"elementType":"geometry","stylers":[{"color":"#f5f6f8"}]},
-  {"elementType":"labels.icon","stylers":[{"visibility":"off"}]},
-  {"elementType":"labels.text.fill","stylers":[{"color":"#8a8f98"}]},
-  {"elementType":"labels.text.stroke","stylers":[{"color":"#ffffff"}]},
-  {"featureType":"administrative","elementType":"geometry","stylers":[{"visibility":"off"}]},
-  {"featureType":"poi","stylers":[{"visibility":"off"}]},
-  {"featureType":"road","elementType":"geometry","stylers":[{"color":"#ffffff"}]},
-  {"featureType":"road.highway","elementType":"geometry","stylers":[{"color":"#e9ebef"}]},
-  {"featureType":"transit","stylers":[{"visibility":"off"}]},
-  {"featureType":"water","elementType":"geometry","stylers":[{"color":"#d6e2ef"}]}
-]
-''';

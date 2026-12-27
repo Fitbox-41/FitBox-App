@@ -234,10 +234,8 @@ class RunSessionController extends Notifier<RunSession> {
   Future<void> _listenPositions() async {
     if (kIsWeb) return;
     try {
-      LocationPermission perm = await Geolocator.checkPermission();
-      if (perm == LocationPermission.denied) {
-        perm = await Geolocator.requestPermission();
-      }
+      // Never prompts: the record screen explains and asks before starting.
+      final LocationPermission perm = await Geolocator.checkPermission();
       if (perm == LocationPermission.denied ||
           perm == LocationPermission.deniedForever) {
         return;

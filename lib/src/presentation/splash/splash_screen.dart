@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../core/theme/app_theme.dart';
-import '../widgets/glass.dart';
+import '../widgets/fb/fb.dart';
 
 /// Shown briefly on start while the app checks for an existing session.
 class SplashScreen extends StatelessWidget {
@@ -9,24 +8,24 @@ class SplashScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Scaffold(
-      backgroundColor: Colors.transparent,
-      body: Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            LogoBadge(width: 190, heroTag: 'fitbox-logo'),
-            SizedBox(height: 32),
-            SizedBox(
-              width: 22,
-              height: 22,
-              child: CircularProgressIndicator(
-                strokeWidth: 2.5,
-                valueColor: AlwaysStoppedAnimation<Color>(FitBoxColors.red),
-              ),
+    return FbScreen(
+      child: Stack(
+        fit: StackFit.expand,
+        children: <Widget>[
+          Center(
+            child: FbSpinBadge(
+              text: 'RUN · CLAIM · EARN · REPEAT · ',
+              color: context.fb.muted,
+              child: const FbWordmark(size: 30),
             ),
-          ],
-        ),
+          ),
+          const Positioned(
+            left: 0,
+            right: 0,
+            bottom: 48,
+            child: Center(child: FbLabel('Loading your ground')),
+          ),
+        ],
       ),
     );
   }
